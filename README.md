@@ -1,13 +1,13 @@
-# Rolimons App
+# Limdex Market
 
 [![Checks](https://img.shields.io/badge/Checks-GitHub_Actions-2088FF)](https://github.com/limdexapp/rolimons-app/actions)
 ![Windows](https://img.shields.io/badge/platform-Windows-0078D6) ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A Windows desktop app for trade ads, listing alerts, marketplace deals and Discord scheduling.
 
-[Download for Windows](https://github.com/limdexapp/rolimons-app/releases/latest) · [Setup](docs/setup.md) · [Trading Ecosystem](https://github.com/limdexapp/trading-ecosystem)
+[Download for Windows](https://github.com/limdexapp/rolimons-app/releases/latest) · [Setup](docs/setup.md) · [Limdex](https://github.com/limdexapp/trading-ecosystem)
 
-![Rolimons App](docs/screenshots/ad-poster.png)
+![Limdex Market](docs/screenshots/ad-poster.png)
 
 *Example data. [More screenshots](docs/screenshots.md).*
 
@@ -44,7 +44,7 @@ Extract everything and follow `README.txt`; keep `RolimonsApp.exe` beside
 · [Commit history](https://github.com/limdexapp/rolimons-app/commits/main/)
 · [Issues](https://github.com/limdexapp/rolimons-app/issues)
 
-Part of [Trading Ecosystem](https://github.com/limdexapp/trading-ecosystem).
+Part of [Limdex](https://github.com/limdexapp/trading-ecosystem).
 
 [Attribution](docs/attribution.md) · [Security](SECURITY.md)
 · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)

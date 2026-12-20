@@ -4,6 +4,14 @@ Use the repository’s **Security** tab and **Report a vulnerability** if availa
 
 Include the affected version or commit, platform, observed impact and steps using synthetic data. Remove account names, file paths, tokens, private URLs and metadata from images. Never attach settings, session files, raw logs, real trades or recipient lists. If access may have leaked, stop affected services, revoke sessions and rotate the exposed secrets at their providers. Deleting a file leaves earlier copies intact.
 
+## Local credentials in 0.2.2
+
+Use both apps at version 0.2.2 or later with the matching Credential Sync 1.2.2 helper. Restart both apps and reload the extension after updating. Keep the helper in the Trades checkout alongside its core modules. Older writers can save plaintext again or miss protected values.
+
+On first read the app protects saved cookies, account tokens, webhook URLs, API keys and two-factor secrets using Windows current-user DPAPI. It verifies the encrypted data before replacing the file. The local settings API returns masks. Enter a replacement or explicitly clear a saved value in Settings and save. Disable sync for that service first if you want it to stay cleared.
+
+Windows programs running as you can still access these values. Other settings, logs and saves remain ordinary files. Imported source files and earlier backups are left intact. Keep them private. Restore protected backups under the original Windows profile. If you change accounts, keep the old files separate and reconnect from fresh settings. An unreadable protected file is never silently reset.
+
 ## Shared Discord notifications
 
 The [Discord connection](docs/setup.md#discord-notifications-on-windows) requests only `webhook.incoming`. The app discards the OAuth access and refresh tokens. Windows protects the shared webhook credentials with user-scoped DPAPI in `%LOCALAPPDATA%\Limdex\Discord\connections.dpapi`. Programs running as the same Windows user can use these credentials. Keep that folder private.
@@ -14,7 +22,7 @@ Disconnecting stops future use by these apps on this computer. If a credential m
 
 Startup may refresh pricing or inventory. Depending on enabled features the app contacts Roblox, Rolimon’s, RoUtility, Adurite and Discord. Ads and scheduled messages can leave the device once you start or resume the relevant service. Stop services and choose **Keep stopped** if prompted.
 
-Keep `data/`, `dist/data/`, logs, attachments and backups private. Settings and session files may contain plain-text cookies, webhooks or account credentials. Close the app before moving them. Clear saved credentials and `routility-session.json` where present and invalidate the corresponding sessions before disposing of a copy.
+Keep `data/`, `dist/data/`, logs, attachments and backups private. Older settings and backups can contain unencrypted credentials. Close the app before moving them. Clear saved credentials and `routility-session.json` where present and invalidate the corresponding sessions before disposing of a copy.
 
 Optional Catalog staging writes IDs and filter settings locally. The separate [Credential Sync source extension](https://github.com/limdexapp/limdex-trades/tree/main/extension) can write browser sessions to both source and packaged configurations. Disable its selected services, save and remove it from Chrome before clearing saved sessions. Remove the matching host registration with that installer’s uninstaller.
 

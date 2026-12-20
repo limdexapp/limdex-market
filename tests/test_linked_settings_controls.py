@@ -46,6 +46,7 @@ const $=id=>fields[id];
 const document={querySelectorAll:()=>[$('s_routility_manual_session'),$('s_roli_verification')]};
 let cfgLoaded=true,cfg={},uiMode=false,dcAutoTried=false;
 const PAY_KEYS=[],snipeSel=new Set(),saveBaselines={},posts=[],errors=[];
+const renderForgetFields=()=>{},wireManualSaves=()=>{};
 const parseCookies=()=>({}),updateSaveButton=()=>{},tickSaved=()=>{},renderRoliExpiry=()=>{};
 const flashSaved=(s,ok,text)=>{if(!ok) errors.push(text);};
 const extraLimitConfig=()=>({max_side_ratio:150,max_side_ratio_enabled:true});

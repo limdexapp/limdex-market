@@ -86,6 +86,10 @@ def migrate_from_source():
                 else:
                     raise OSError("Cannot import an unsupported profile file.")
 
-        copy_folder(src, staged)
-        (staged / ".migrated-from-source-2").write_text("source data imported\n", encoding="utf-8")
-        staged.rename(dst)
+        # Keep Catalog staging and session updates outside the copy/rename gap.
+        with secure_settings.edit(src / "config.json"), secure_settings.edit(src / "routility-session.json"):
+            if os.path.lexists(dst):
+                return
+            copy_folder(src, staged)
+            (staged / ".migrated-from-source-2").write_text("source data imported\n", encoding="utf-8")
+            staged.rename(dst)

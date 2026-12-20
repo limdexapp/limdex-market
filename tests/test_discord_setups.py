@@ -264,7 +264,8 @@ class TestSetupRoutes(_Base):
 
     def test_migration_preserves_colliding_names_and_empty_stems(self):
         cfg = core_config.ensure_ready(force=True)
-        names = ["A?", "a!", "!!!", "x" * 60 + "1", "x" * 60 + "2"]
+        names = ["A?", "a!", "!!!", "x" * 60 + "1", "x" * 60 + "2",
+                 "y" * 59, "y" * 59 + " Z"]
         cfg["discord_sender"]["profiles"] = [
             {"name": name, "message": str(i)} for i, name in enumerate(names)
         ]

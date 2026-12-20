@@ -2,6 +2,8 @@
 import os
 import sys
 
+from core import secure_settings
+
 
 def root_dir():
     """App root (exe dir when frozen, source root when running from source)."""
@@ -69,7 +71,10 @@ def migrate_from_source():
                     child.mkdir()
                     copy_folder(item, child)
                 elif item.is_file():
-                    shutil.copy2(item, child)
+                    if folder == src:
+                        secure_settings.import_file(item, child)
+                    else:
+                        shutil.copy2(item, child)
                 else:
                     raise OSError("Cannot import an unsupported profile file.")
 

@@ -59,7 +59,7 @@ Select the puzzle piece beside Settings or open **Settings → Extensions**. Eac
 
 - [Catalog](https://github.com/limdexapp/limdex-catalog) uses the GitHub Chrome companion and optional Windows host to stage IDs and filters. The standalone Chrome and Firefox store editions cannot stage items or signal Market. **Adurite Deals → Catalog** appears when connected and stays available for saved or applied items and saved filters.
 - [Adurite Helper](adurite-extension/README.md) replaces the old Tampermonkey script. New alerts carry the item and price while the helper is connected. Otherwise they open the usual homepage. Clear **Use Adurite Helper when connected** and save to always use plain links.
-- [Credential Sync](https://github.com/limdexapp/limdex-trades/tree/main/extension) is the optional cookie importer for Trades and Market. Review its permissions and unencrypted local storage before opting in.
+- [Credential Sync](https://github.com/limdexapp/limdex-trades/tree/main/extension) is the optional cookie importer for Trades and Market. Windows protects saved session values for the current user. Update both apps and the helper together.
 
 ## Build and test from source
 

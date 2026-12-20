@@ -1182,7 +1182,7 @@ try{
         <div class="extension-setup" id="credentialsSetup" hidden>
           <p class="hint">Open Credential Sync 1.2.1 or later in Chrome to check now. Reload the extension after updating. Detection alone never enables sync.</p>
           <ol>
-            <li>Review the permissions and unencrypted local storage before opting in. Use only your own account on a trusted PC.</li>
+            <li>Use Credential Sync 1.2.2 or later. Windows protects saved credentials for your account.</li>
             <li>Follow the setup guide for the extension in <b>Trade Bot Ecosystem</b> and its Windows host.</li>
             <li>Choose services and manage permissions in the Chrome extension. Automatic sync starts off.</li>
           </ol>
@@ -1224,6 +1224,10 @@ try{
         <input type="password" id="s_routility_manual_session" placeholder="name=value; name=value" maxlength="16384" spellcheck="false" autocomplete="off" aria-describedby="routilitySessionHint">
         <span class="hint" id="routilitySessionHint">Clear this field and save to use Credential Sync.</span>
       </div>
+      <details id="forgetCredentials" hidden>
+        <summary>Clear saved credentials on save</summary>
+        <div id="forgetFields"></div>
+      </details>
     </details>
     <details class="setgroup">
       <summary>Ad Poster</summary>
@@ -1919,7 +1923,12 @@ async function loadCfg(){
   uiMode = !!S.ui_mode;
   $("s_roli_verification").value = P.roli_verification || "";
   $("s_routility_manual_session").value = P.routility_manual_session || "";
-  $("s_cookies").value = JSON.stringify(A.cookies || {}, null, 2);
+  $("s_cookies").value = Object.keys(A.cookies || {}).length ? "••••••••" : "";
+  renderForgetFields();
+  for(const id of ["s_bot_token","s_discord_token","s_roli_verification","s_routility_manual_session","s_cookies"]){
+    const field=$(id);
+    field.onfocus=()=>{if(field.value==="••••••••")field.select();};
+  }
   renderRoliExpiry();
   loadInvGrid();
   cfgLoaded = true;
@@ -1964,19 +1973,35 @@ function renderPayToggles(toggles){
 }
 
 function renderSeedStatus(){ /* header seed notice removed */ }
+function renderForgetFields(){
+  const container=$("forgetFields");
+  container.replaceChildren();
+  const labels={
+    "poster.roblox_cookie":"Roblox session","poster.roli_verification":"Rolimon’s verification",
+    "poster.routility_manual_session":"Manual RoUtility session","discord_sender.token":"Discord user token",
+    "app.bot_token":"Discord bot token","adurite.cookies":"Adurite cookies","app.webhook_url":"Shared webhook",
+    "poster.webhook_url":"Poster webhook","trade_alerts.webhook_url":"Alerts webhook","adurite.webhook_url":"Deals webhook"
+  };
+  for(const [path,title] of Object.entries(labels)){
+    const [group,key]=path.split("."), value=cfg[group]?.[key];
+    if(!value || (typeof value==="object"&&!Object.keys(value).length))continue;
+    const label=document.createElement("label"), field=document.createElement("input");
+    label.className="check";
+    field.type="checkbox";
+    field.dataset.forget=path;
+    label.append(field,document.createTextNode(title));
+    container.append(label);
+  }
+  $("forgetCredentials").hidden=!container.childElementCount;
+}
 function renderRoliExpiry(){
-  const jwt = ($("s_roli_verification").value||"").split(".");
+  const expiry=cfg?.poster?.verification_expiry;
   $("roliExpiry").textContent = "";
-  try{
-    if(jwt.length === 3){
-      const payload = JSON.parse(atob(jwt[1].replace(/-/g,"+").replace(/_/g,"/")));
-      if(payload.exp){
-        const d = new Date(payload.exp*1000);
-        const days = Math.round((payload.exp*1000 - Date.now())/86400000);
-        $("roliExpiry").textContent = `expires ${d.toISOString().slice(0,10)} (${days} days)`;
-      }
-    }
-  }catch(e){}
+  if(expiry){
+    const d=new Date(expiry*1000);
+    const days=Math.round((d.getTime()-Date.now())/86400000);
+    $("roliExpiry").textContent=`expires ${d.toISOString().slice(0,10)} (${days} days)`;
+  }
   renderPosterCredWarn();
 }
 
@@ -1992,14 +2017,8 @@ function renderPosterCredWarn(){
     focus = "s_player_id";
   } else if(rolimonsHasWork && !P.roli_verification){
     warn = "Missing Rolimons JWT";
-  } else if(rolimonsHasWork){
-    const parts = String(P.roli_verification).split(".");
-    try{
-      if(parts.length === 3){
-        const payload = JSON.parse(atob(parts[1].replace(/-/g,"+").replace(/_/g,"/")));
-        if(payload.exp && payload.exp * 1000 <= Date.now()) warn = "Rolimons JWT expired";
-      }
-    }catch(e){}
+  } else if(rolimonsHasWork && P.verification_expiry && P.verification_expiry * 1000 <= Date.now()){
+    warn = "Rolimons JWT expired";
   }
   btn.style.display = warn ? "" : "none";
   btn.innerHTML = warn ? IC.warn + " " + esc(warn) + " — open Settings" : "";
@@ -2015,6 +2034,7 @@ function openCredSettings(){
 }
 
 function parseCookies(section){
+  if($("s_cookies").value==="••••••••")return {};
   try{ return JSON.parse($("s_cookies").value || "{}"); }
   // window.alert is a no-op inside pywebview: report inline or it vanishes.
   catch(e){ flashSaved(section, false, "Cookies must be valid JSON"); return null; }
@@ -2038,6 +2058,7 @@ async function saveCfg(section){
     s_adurite_helper_auto:["adurite","helper_auto"], s_blacklist_ids:["adurite","blacklist_ids"],
     s_ping_wanted:["app","ping_wanted"], s_ping_generic:["app","ping_generic"],
     s_discord_user_id:["app","discord_user_id"], s_bot_token:["app","bot_token"],
+    s_discord_token:["discord_sender","token"], s_roli_verification:["poster","roli_verification"],
     s_poster_channel_id:["poster","channel_id"], s_ta_channel_id:["trade_alerts","channel_id"],
     s_adurite_channel_id:["adurite","channel_id"]
   };
@@ -2096,10 +2117,13 @@ async function saveCfg(section){
                channel_id: $("s_adurite_channel_id").value.trim()},
       discord_sender:{token: $("s_discord_token").value.trim()},
     };
+    if(!changed.includes($("s_player_id")))delete body.poster.player_id;
     const sessionBaseline = baseline[sessionIndex] ?? "";
     if(savedDraft[sessionIndex] !== sessionBaseline)
       body.poster.routility_manual_session = savedDraft[sessionIndex].trim() || null;
   }
+  const forget=settingsFields?.filter(el=>el.dataset?.forget && el.checked).map(el=>el.dataset.forget);
+  if(forget?.length)body.clear_secrets=forget;
   const blacklistIndex = body.adurite?.blacklist_ids ? settingsFields.indexOf($("s_blacklist_ids")) : -1;
   if(blacklistIndex >= 0){
     body.adurite.blacklist_previous = (baseline[blacklistIndex] || "").split(",").filter(Boolean).map(Number);
@@ -2128,7 +2152,7 @@ async function saveCfg(section){
         body.adurite.blacklist_ids = merged;
       }
     }
-    if(isolated){
+    if(isolated && !changed.some(el=>["s_bot_token","s_discord_token","s_roli_verification"].includes(el.id))){
       for(const [group,patch] of Object.entries(body)) Object.assign(cfg[group] ??= {}, patch);
       saveBaselines.settings = JSON.stringify(savedDraft);
       updateSaveButton(section);
@@ -2147,10 +2171,23 @@ async function saveCfg(section){
     if(section === "settings") dcAutoTried = false;
     flashSaved(section, true);
     if(savedDraft){
-      const masked = cfg.poster?.routility_manual_session || "";
-      if(sessionField.value === savedDraft[sessionIndex]) sessionField.value = masked;
-      savedDraft[sessionIndex] = masked;
-      saveBaselines[section] = JSON.stringify(savedDraft);
+      const maskedFields=new Map([
+        [sessionField,cfg.poster?.routility_manual_session || ""],
+        [$("s_bot_token"),cfg.app?.bot_token || ""],
+        [$("s_discord_token"),cfg.discord_sender?.token || ""],
+        [$("s_roli_verification"),cfg.poster?.roli_verification || ""],
+        [$("s_cookies"),Object.keys(cfg.adurite?.cookies || {}).length ? "••••••••" : ""]
+      ]);
+      for(const [field,masked] of maskedFields){
+        const index=settingsFields.indexOf(field);
+        if(index<0)continue;
+        if(field.value===savedDraft[index])field.value=masked;
+        savedDraft[index]=masked;
+      }
+      const savedFields=new Map(settingsFields.map((field,i)=>[field,savedDraft[i]]));
+      renderForgetFields();
+      wireManualSaves();
+      saveBaselines[section]=JSON.stringify(saveFields(section).map(el=>savedFields.get(el)??false));
       updateSaveButton(section);
     }
   }
@@ -5267,7 +5304,7 @@ async function dcSaveToken(){
     headers:{"Content-Type":"application/json"},
     body:JSON.stringify({discord_sender:{token}})});
   if(!r.ok){ dcSetMsg("save failed: HTTP " + r.status, false); return; }
-  if(cfg) cfg.discord_sender = Object.assign({}, cfg.discord_sender, {token});
+  if(cfg) cfg.discord_sender = Object.assign({}, cfg.discord_sender, {token:"••••••••"});
   $("dcToken").value = "";
   dcSetMsg("token saved — connecting…", true);
   dcAutoTried = true;

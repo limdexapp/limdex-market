@@ -239,7 +239,10 @@ def read_setup(name):
             data = json.load(fh)
     except (OSError, ValueError):
         return None
-    return data if isinstance(data, dict) else None
+    if isinstance(data, dict):
+        data.pop("token", None)
+        return data
+    return None
 
 
 def list_setups():
@@ -268,6 +271,8 @@ def write_setup(name, data):
     name = safe_setup_name(name)
     if not name:
         raise ValueError("name is empty after sanitising")
+    data = dict(data)
+    data.pop("token", None)
     with _SETUP_LOCK:
         os.makedirs(setups_dir(), exist_ok=True)
         path = _setup_path(name)

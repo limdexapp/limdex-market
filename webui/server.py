@@ -17,7 +17,7 @@ from uuid import uuid4
 from flask import Flask, g, jsonify, request, render_template, send_file, got_request_exception
 
 from adurite_api import MAX_RATE
-from core import config as core_config
+from core import config as core_config, secure_settings
 from core import ad_valuation, imgcache, poster_loops, routility_ads
 from core import extensions, state
 
@@ -26,20 +26,14 @@ MASK = "\u2022" * 8
 MANUAL_ROUTILITY_SESSION = "routility_manual_session"
 # section -> keys never sent to the UI in the clear. "cookies" is a dict of
 # name -> value; every value inside it is masked.
-SECRET_KEYS = {
-    "poster": ("roblox_cookie", "roli_verification", "webhook_url", MANUAL_ROUTILITY_SESSION),
-    "trade_alerts": ("webhook_url",),
-    "adurite": ("webhook_url", "cookies"),
-    "discord_sender": ("token",),
-    "app": ("webhook_url", "bot_token"),
-}
+SECRET_KEYS = secure_settings.FIELDS
 
 
-def _masked_config(cfg, *, full=False):
-    """Copy of cfg with secret values replaced by MASK (empty stays empty)."""
+def _masked_config(cfg):
+    """Only return credential presence and the non-secret expiration time."""
+    from rolimons_api import roli_verification_expiry
     out = dict(cfg)
-    masked_keys = {"poster": (MANUAL_ROUTILITY_SESSION,)} if full else SECRET_KEYS
-    for section, keys in masked_keys.items():
+    for section, keys in SECRET_KEYS.items():
         values = cfg.get(section)
         if not isinstance(values, dict):
             continue
@@ -50,6 +44,11 @@ def _masked_config(cfg, *, full=False):
                 clone[key] = {k: (MASK if v else v) for k, v in current.items()}
             elif current:
                 clone[key] = MASK
+        if section == "discord_sender":
+            clone.pop("profiles", None)
+        if section == "poster":
+            expiry = roli_verification_expiry(values.get("roli_verification") or "")
+            clone["verification_expiry"] = expiry if type(expiry) is int and 0 < expiry < 253402300800 else None
         out[section] = clone
     return out
 
@@ -234,7 +233,7 @@ def create_app(*, resume_services=()):
         alerts = cfg.get("trade_alerts", {})
         if (ranges := ad_valuation.item_filters(alerts)) is not None:
             cfg = dict(cfg, trade_alerts=dict(alerts, item_value_filters=ranges))
-        return jsonify(_masked_config(cfg, full=request.args.get("full") == "1"))
+        return jsonify(_masked_config(cfg)), 200, {"Cache-Control": "no-store"}
 
     @app.get("/api/config/path")
     def get_config_path():
@@ -247,6 +246,12 @@ def create_app(*, resume_services=()):
         body = request.get_json(silent=True) or {}
         if not isinstance(body, dict) or not body:
             return jsonify({"error": "body must be a JSON object"}), 400
+        try:
+            secure_settings.validate_replacements(body)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 400
+        if isinstance(body.get("poster"), dict):
+            body["poster"].pop("verification_expiry", None)
         adurite = body.get("adurite")
         if "adurite" in body and not isinstance(adurite, dict):
             return jsonify({"error": "Adurite settings must be a JSON object"}), 400
@@ -368,6 +373,10 @@ def create_app(*, resume_services=()):
                     continue
                 cfg[section].update({k: v for k, v in values.items()
                                      if not _keep_secret(section, k, v)})
+            try:
+                secure_settings.clear_requested(cfg, body)
+            except ValueError as exc:
+                return jsonify({"error": str(exc)}), 400
             if ranges:
                 previous = cfg["trade_alerts"].get("value_filters_by_basis")
                 cfg["trade_alerts"]["value_filters_by_basis"] = {

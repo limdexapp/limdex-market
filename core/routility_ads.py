@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import requests
 
-from core import ad_valuation, rate_limits, routility_public, state
+from core import secure_settings, ad_valuation, rate_limits, routility_public, state
 from core.routility_aliases import trade_bundle_ids as bundle_item_ids
 
 ORIGIN = routility_public.ORIGIN
@@ -80,8 +80,9 @@ def load_session(manual_header=""):
         except ValueError:
             return {}
     try:
-        with open(state.store_path("routility-session.json"), encoding="utf-8") as source:
-            jar = json.load(source)
+        path = state.store_path("routility-session.json")
+        with secure_settings.edit(path):
+            jar = secure_settings.read(path, session=True, migrate=True)
         if isinstance(jar, dict) and len(jar) <= 20 and all(
             _COOKIE_NAME.fullmatch(name)
             and isinstance(value, str) and _COOKIE_VALUE.fullmatch(value)

@@ -349,7 +349,7 @@ class TestDiscordRoutes(_CfgFixture):
         body = self.app.get("/api/config").get_json()
         self.assertEqual(body["discord_sender"]["token"], srv.MASK)
         full = self.app.get("/api/config?full=1").get_json()
-        self.assertEqual(full["discord_sender"]["token"], "SUPER-SECRET-TOKEN")
+        self.assertEqual(full["discord_sender"]["token"], srv.MASK)
 
     def test_state_is_public(self):
         with mock.patch.object(dc, "manager", self.fake):

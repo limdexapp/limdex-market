@@ -17,7 +17,7 @@ import sys
 import threading
 
 from adurite_api import MAX_RATE, bounded_rate
-from core import state
+from core import secure_settings, state
 
 _SCHEMA_VERSION = 1
 
@@ -274,7 +274,9 @@ def config_edit():
     Re-entrant, because work inside the block may call back into here.
     """
     with _EDIT_LOCK:
-        yield ensure_ready()
+        state.migrate_from_source()
+        with secure_settings.edit(config_path()):
+            yield ensure_ready()
 
 
 def ensure_ready(force=False):
@@ -286,9 +288,23 @@ def ensure_ready(force=False):
     """
     state.migrate_from_source()
     path = config_path()
+    session = state.store_path("routility-session.json")
+    if os.path.isfile(session):
+        # A missing or damaged optional session must not block other services.
+        # load_session also migrates on use, including later syncs.
+        with contextlib.suppress(OSError, ValueError):
+            with secure_settings.edit(session):
+                secure_settings.read(session, session=True, migrate=True)
+    with secure_settings.edit(path):
+        return _load_or_seed(path, force)
+
+
+def _load_or_seed(path, force):
     if os.path.isfile(path) and not force:
         try:
-            loaded = _read_json(path)
+            loaded = secure_settings.read(path, migrate=True, validate=_upgrade_loaded)
+        except secure_settings.ProtectionError as exc:
+            raise ConfigError(str(exc)) from exc
         except (ValueError, OSError) as exc:
             raise ConfigError("Cannot read data/config.json. Keep a copy and restore a valid backup.") from exc
         return _upgrade_loaded(loaded)
@@ -307,26 +323,10 @@ def ensure_ready(force=False):
     # Same upgrade pass as the on-disk path: script-seeded values (a legacy
     # user id, say) feed the same defaults a resave would produce.
     cfg = _upgrade_loaded(cfg)
-    tmp = _unique_tmp(path)
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=2)
-    os.replace(tmp, path)  # atomic: no partial writes
+    secure_settings.write(path, cfg)
     for w in warnings:
         print(f"[config] {w}")
     return cfg
-
-
-def _unique_tmp(path):
-    """Per-process temp path. Two overlapping saves (Flask threads, rapid
-    autosaves) must never share one tmp file: same-name tmps let one thread
-    truncate the other's half-written file and publish corruption."""
-    import threading
-    return f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
-
-
-def _read_json(path):
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
 
 
 def _normalize_adurite_rate(cfg):
@@ -415,23 +415,10 @@ def save_config(cfg):
     lost-update note there. The lock taken here is re-entrant and only stops
     two saves from interleaving part-way through a write.
     """
-    import time
     cfg["schema_version"] = _SCHEMA_VERSION
     _normalize_adurite_rate(cfg)
-    path = config_path()
-    payload = json.dumps(cfg, indent=2)
     with _EDIT_LOCK:
-        for attempt in range(5):
-            try:
-                tmp = _unique_tmp(path)
-                with open(tmp, "w", encoding="utf-8") as f:
-                    f.write(payload)
-                os.replace(tmp, path)
-                return
-            except PermissionError:
-                if attempt == 4:
-                    raise
-                time.sleep(0.3)
+        secure_settings.write(config_path(), cfg)
 
 
 class ConfigError(Exception):

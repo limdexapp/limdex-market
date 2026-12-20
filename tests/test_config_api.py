@@ -39,6 +39,24 @@ class TestConfigMasking(unittest.TestCase):
     def _get(self, url):
         return self.app.get(url).get_json()
 
+    def test_protected_config_expiry_clear_and_replacement(self):
+        with mock.patch("rolimons_api.roli_verification_expiry", return_value=1800000000):
+            for url in ("/api/config", "/api/config?full=1"):
+                result = self.app.get(url)
+                self.assertEqual(result.headers["Cache-Control"], "no-store")
+                self.assertEqual(result.get_json()["poster"]["verification_expiry"], 1800000000)
+                for value in (COOKIE, JWT, HOOK, "SECRET-SESSION"):
+                    self.assertNotIn(value.encode(), result.data)
+        self.assertEqual(self._post({"adurite": {"cookies": {"a": srv.MASK, "b": "new"}}}).status_code, 400)
+        self.assertEqual(self._post({"clear_secrets": ["adurite.cookies", "poster.roli_verification"],
+                                     "app": {"bot_token": "fake-replacement"}}).status_code, 200)
+        cfg = core_config.ensure_ready()
+        self.assertFalse(cfg["adurite"]["cookies"])
+        self.assertFalse(cfg["poster"]["roli_verification"])
+        self.assertEqual(cfg["poster"]["roblox_cookie"], COOKIE)
+        self.assertEqual(cfg["app"]["bot_token"], "fake-replacement")
+        self.assertNotIn(b"fake-replacement", Path(core_config.config_path()).read_bytes())
+
     def test_extra_limit_off_preserves_percentage(self):
         self.assertEqual(self._post({'trade_alerts': {'max_side_ratio': 150, 'max_side_ratio_enabled': False}}).status_code, 200)
         saved = core_config.ensure_ready()['trade_alerts']
@@ -162,11 +180,11 @@ class TestConfigMasking(unittest.TestCase):
         body = self._get("/api/config")
         self.assertEqual(body["poster"]["webhook_url"], "")
 
-    def test_full_returns_real_values(self):
+    def test_full_masks_values(self):
         body = self._get("/api/config?full=1")
-        self.assertEqual(body["poster"]["roblox_cookie"], COOKIE)
-        self.assertEqual(body["poster"]["roli_verification"], JWT)
-        self.assertEqual(body["adurite"]["cookies"]["session"], "SECRET-SESSION")
+        self.assertEqual(body["poster"]["roblox_cookie"], srv.MASK)
+        self.assertEqual(body["poster"]["roli_verification"], srv.MASK)
+        self.assertEqual(body["adurite"]["cookies"]["session"], srv.MASK)
 
     def test_alert_value_ranges_are_saved_independently(self):
         for basis, price in (("routility_value", 1500), ("routility_usd", 15)):

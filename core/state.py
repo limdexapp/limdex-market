@@ -72,7 +72,15 @@ def migrate_from_source():
                     copy_folder(item, child)
                 elif item.is_file():
                     if folder == src:
-                        secure_settings.import_file(item, child)
+                        try:
+                            secure_settings.import_file(item, child)
+                        except ValueError:
+                            if item.name.lower() != "routility-session.json":
+                                raise
+                            import logging
+                            logging.getLogger(__name__).warning(
+                                "Skipped unreadable RoUtility session. Source kept. Reconnect in Settings."
+                            )
                     else:
                         shutil.copy2(item, child)
                 else:

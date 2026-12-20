@@ -44,6 +44,17 @@ class ProfileSafety(unittest.TestCase):
         settings.write_bytes(b'{"app":{"theme":"light"}}')
         self.assertEqual(config.ensure_ready()["app"]["theme"], "dark")
 
+    def test_unreadable_optional_session_does_not_block_source_import(self):
+        (self.source / "config.json").write_bytes(b'{"app":{"theme":"dark"}}')
+        jar = self.source / "routility-session.json"
+        jar.write_bytes(b'{"sensitive-fixture":')
+        with self.assertLogs("core.state", level="WARNING") as messages:
+            self.assertEqual(config.ensure_ready()["app"]["theme"], "dark")
+        self.assertIn("RoUtility", messages.output[0])
+        self.assertNotIn("sensitive-fixture", messages.output[0])
+        self.assertFalse((self.dest / jar.name).exists())
+        self.assertEqual(jar.read_bytes(), b'{"sensitive-fixture":')
+
     def test_corrupt_profiles_do_not_become_defaults_or_lose_originals(self):
         self.dest.mkdir()
         current = self.dest / "config.json"

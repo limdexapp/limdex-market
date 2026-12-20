@@ -1011,16 +1011,11 @@ def create_app(*, resume_services=()):
     # ---- saved setups, one file each (data\discord setups) ----
     @app.get("/api/discord/saves")
     def discord_saves_list():
-        """Migrate any setups still in the config, then list what is on disk.
-
-        Migration only runs while the config holds profiles and the folder
-        holds no files, so it cannot fire twice and cannot clobber work."""
+        """Migrate legacy setups and retain unverified originals for retry."""
         dc = _discord()
         with core_config.config_edit() as cfg:
             moved = dc.migrate_setups_from_config(cfg)
             if moved:
-                # files confirmed written, so the config copy is now redundant
-                cfg.setdefault("discord_sender", {})["profiles"] = []
                 core_config.save_config(cfg)
             from core import debug as _debug
             _debug.dlog("server", f"discord setups: migrated {moved} from config")

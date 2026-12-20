@@ -1,5 +1,7 @@
 # Limdex Adurite Helper
 
+Use Market 0.2.2 or later for automatic detection with Helper 1.1.1.
+
 This optional Chrome extension finds the item and price from a new **Adurite Deals** alert. Market works without it. New alerts use ordinary links when the helper is disconnected.
 
 ## Replace the old userscript

@@ -21,7 +21,10 @@ def package():
     contents["LICENSE"] = git("show", revision + ":LICENSE")
     manifest = json.loads(contents["manifest.json"])
     if (set(manifest) != {"manifest_version", "name", "description", "version", "content_scripts",
-                             "permissions", "background"}
+                             "permissions", "background", "content_security_policy"}
+            or manifest["content_security_policy"] != {
+                "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' "
+                                   "http://127.0.0.1:5100/api/extensions/presence/adurite"}
             or manifest["permissions"] != ["alarms"]
             or manifest["background"] != {"service_worker": "presence.js"}
             or manifest["manifest_version"] != 3 or manifest["content_scripts"] != [

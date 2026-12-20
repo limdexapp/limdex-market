@@ -54,6 +54,18 @@ class ExtensionPresenceTests(unittest.TestCase):
             self.assertEqual(self.status(), dict(empty, staged=True))
         self.assertEqual(self.staged, {"filters": {"min": 20}})
 
+    def test_write_only_signal_accepts_only_extension_origins(self):
+        headers = {**HEADERS, "Sec-Fetch-Mode": "no-cors"}
+        for origin in ("null", "", "https://example.test", HOST):
+            self.assertEqual(self.signal(headers={**headers, "Origin": origin}).status_code, 403)
+        self.assertFalse(self.status()["catalog"])
+        for name in extensions.NAMES:
+            result = self.signal(name, headers=headers)
+            self.assertEqual((result.status_code, result.data), (204, b""))
+            self.assertNotIn("Access-Control-Allow-Origin", result.headers)
+            self.assertTrue(self.status()[name])
+        self.assertEqual(self.client.post("/api/config", base_url=HOST, headers=headers, data=MARKER).status_code, 403)
+
     def test_preview_changes_without_disclosing_other_config_or_repeating_ids(self):
         self.staged.update(ids=[101], saved_at=42, unrelated="private")
         def read(revision):
@@ -74,7 +86,7 @@ class ExtensionPresenceTests(unittest.TestCase):
                      {"environ_base": {"REMOTE_ADDR": "192.0.2.1"}},
                      {"content_type": "application/json"}, {"data": b"x" * len(MARKER)},
                      {"data": MARKER + b"!"}, {"headers": {**HEADERS, "Cookie": "a=b"}},
-                     {"headers": {**HEADERS, "Sec-Fetch-Mode": "no-cors"}}):
+                     {"headers": {**HEADERS, "Sec-Fetch-Mode": "navigate"}}):
             self.assertEqual(self.signal(**args).status_code, 403)
         for name in ("unknown", "catalog?x=1"):
             self.assertEqual(self.signal(name).status_code, 403)

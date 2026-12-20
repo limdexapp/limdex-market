@@ -315,37 +315,49 @@ def delete_setup(name):
 
 
 def migrate_setups_from_config(cfg):
-    """Move discord_sender.profiles out of the config into their own files.
-
-    Idempotent: only runs while profiles exist AND no setup files do, so two
-    apps sharing one data folder cannot clobber each other. Returns how many
-    were written. The originals stay in the config - the route clears them only
-    once the files are confirmed written."""
+    """Remove only verified copies from cfg. The caller persists the change."""
     section = (cfg or {}).get("discord_sender", {}) or {}
-    profiles = section.get("profiles") or []
-    if not profiles:
+    profiles = section.get("profiles")
+    if not isinstance(profiles, list) or not profiles:
         return 0
     with _SETUP_LOCK:
         try:
-            already = [f for f in os.listdir(setups_dir()) if f.endswith(".json")]
+            used = {f[:-5].casefold() for f in os.listdir(setups_dir())
+                    if f.lower().endswith(".json")}
         except OSError:
-            already = []
-        if already:
             return 0
-        written = 0
-        for i, p in enumerate(profiles):
-            if not isinstance(p, dict):
+        if used and not section.get("_setup_import_pending"):
+            return 0
+        pending = []
+        for i, profile in enumerate(profiles, 1):
+            if not isinstance(profile, dict):
+                pending.append(profile)
                 continue
-            name = safe_setup_name(p.get("name") or ("setup %d" % (i + 1)))
-            data = dict(p)
-            data["name"] = name
+            base = safe_setup_name(profile.get("name")) or f"setup {i}"
+            name = base
+            number = 1
+            while name.casefold() in used:
+                number += 1
+                suffix = f" {number}"
+                name = base[:60 - len(suffix)].rstrip() + suffix
+            used.add(name.casefold())
+            data = dict(profile, name=name)
             data.setdefault("created", 0)
+            data.pop("token", None)
             try:
                 write_setup(name, data)
-                written += 1
+                if read_setup(name) != data:
+                    pending.append(profile)
             except (OSError, ValueError):
-                continue
-    return written
+                pending.append(profile)
+        moved = len(profiles) - len(pending)
+        if moved:
+            section["profiles"] = pending
+            if pending:
+                section["_setup_import_pending"] = True
+            else:
+                section.pop("_setup_import_pending", None)
+        return moved
 
 
 def _icon_url(obj):

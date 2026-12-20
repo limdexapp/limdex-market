@@ -259,8 +259,39 @@ class TestSetupRoutes(_Base):
         body = self.app.get("/api/discord/saves").get_json()
         self.assertEqual(1, body["migrated"])
         self.assertIn("old", [s["name"] for s in body["setups"]])
-        after = core_config.ensure_ready(force=True)["discord_sender"]
+        after = core_config.ensure_ready()["discord_sender"]
         self.assertEqual([], after["profiles"])
+
+    def test_migration_preserves_colliding_names_and_empty_stems(self):
+        cfg = core_config.ensure_ready(force=True)
+        names = ["A?", "a!", "!!!", "x" * 60 + "1", "x" * 60 + "2"]
+        cfg["discord_sender"]["profiles"] = [
+            {"name": name, "message": str(i)} for i, name in enumerate(names)
+        ]
+        core_config.save_config(cfg)
+        result = self.app.get("/api/discord/saves").get_json()
+        self.assertEqual(len(names), result["migrated"])
+        self.assertEqual({str(i) for i in range(len(names))},
+                         {dc.read_setup(s["name"])["message"] for s in result["setups"]})
+
+    def test_unverified_profiles_survive_a_partial_import_and_retry(self):
+        cfg = core_config.ensure_ready(force=True)
+        profiles = [{"name": n, "message": n} for n in ["good", "locked", "unreadable"]]
+        cfg["discord_sender"]["profiles"] = profiles
+        core_config.save_config(cfg)
+        real_write = dc.write_setup
+        def interrupted(name, data):
+            if name == "locked":
+                raise OSError("locked")
+            if name == "unreadable":
+                return name
+            return real_write(name, data)
+        with mock.patch.object(dc, "write_setup", side_effect=interrupted):
+            self.assertEqual(1, self.app.get("/api/discord/saves").get_json()["migrated"])
+        self.assertEqual(profiles[1:], core_config.ensure_ready()["discord_sender"]["profiles"])
+        self.assertEqual(2, self.app.get("/api/discord/saves").get_json()["migrated"])
+        self.assertEqual(3, len(dc.list_setups()))
+        self.assertEqual([], core_config.ensure_ready()["discord_sender"]["profiles"])
 
     def test_list_does_not_migrate_twice(self):
         cfg = core_config.ensure_ready(force=True)

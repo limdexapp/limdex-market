@@ -37,11 +37,23 @@ FIXTURE = """<!doctype html>
 
 
 class ManifestTests(unittest.TestCase):
+    def test_toolbar_and_extension_manager_icons(self):
+        from PIL import Image
+        manifest = json.loads((EXTENSION / "manifest.json").read_bytes())
+        self.assertEqual(manifest["action"]["default_icon"], manifest["icons"])
+        self.assertEqual(manifest["action"]["default_title"], manifest["name"])
+        self.assertEqual(set(manifest["icons"]), {"16", "32", "48", "128"})
+        for size, filename in manifest["icons"].items():
+            with Image.open(EXTENSION / filename) as image:
+                self.assertEqual(image.size, (int(size), int(size)))
+                self.assertEqual(image.convert("RGBA").getchannel("A").getextrema(), (0, 255))
+
     def test_only_homepage_content_script(self):
         manifest = json.loads((EXTENSION / "manifest.json").read_text("utf-8"))
         self.assertEqual(manifest["manifest_version"], 3)
         self.assertEqual(set(manifest), {"manifest_version", "name", "description",
-                                         "version", "content_scripts", "permissions", "background", "content_security_policy"})
+                                         "version", "content_scripts", "permissions", "background",
+                                         "content_security_policy", "icons", "action"})
         self.assertEqual(manifest["content_security_policy"]["extension_pages"].split("connect-src ")[1],
                          "'self' http://127.0.0.1:5100/api/extensions/presence/adurite")
         self.assertEqual(manifest["permissions"], ["alarms"])

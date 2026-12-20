@@ -4,6 +4,11 @@
   "name": "Limdex Adurite Helper",
   "description": "Find the item and price from a Limdex Market alert on Adurite. Review and confirm listings yourself.",
   "version": "1.1.1",
+  "icons": {"16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png"},
+  "action": {
+    "default_title": "Limdex Adurite Helper",
+    "default_icon": {"16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png"}
+  },
   "permissions": ["alarms"],
   "background": {"service_worker": "presence.js"},
   "content_scripts": [

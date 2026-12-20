@@ -225,7 +225,7 @@ def setups_dir():
 
 def safe_setup_name(name):
     """Sanitise a user-typed name into a safe file stem (no path traversal)."""
-    return re.sub(r"[^\w\- ]+", "", str(name or "")).strip()[:60]
+    return re.sub(r"[^\w\- ]+", "", str(name or "")).strip()[:60].rstrip()
 
 
 def _setup_path(name):

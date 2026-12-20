@@ -196,17 +196,21 @@ def create_app(*, resume_services=()):
     def extension_presence(name):
         origin = request.headers.get("Origin", "")
         marker = b"limdex-presence-v1"
+        mode = request.headers.get("Sec-Fetch-Mode")
         if (name not in extensions.NAMES or request.host != "127.0.0.1:5100"
                 or request.remote_addr != "127.0.0.1" or request.query_string
                 or not re.fullmatch(r"chrome-extension://[a-p]{32}", origin)
-                or request.headers.get("Sec-Fetch-Mode") != "cors"
+                or mode not in ("cors", "no-cors")
                 or request.headers.get("Cookie") or request.headers.get("Authorization")
                 or request.mimetype != "text/plain" or request.content_length != len(marker)
                 or request.get_data(cache=False) != marker):
             return "", 403
         extensions.announce(name)
-        return "", 204, {"Access-Control-Allow-Origin": origin, "Cache-Control": "no-store",
-                         "Vary": "Origin"}
+        headers = {"Cache-Control": "no-store", "Vary": "Origin, Sec-Fetch-Mode"}
+        # Older helpers expect CORS. New helpers never read a response.
+        if mode == "cors":
+            headers["Access-Control-Allow-Origin"] = origin
+        return "", 204, headers
 
     @app.get("/api/extensions")
     def extension_status():

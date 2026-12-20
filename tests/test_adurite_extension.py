@@ -41,7 +41,9 @@ class ManifestTests(unittest.TestCase):
         manifest = json.loads((EXTENSION / "manifest.json").read_text("utf-8"))
         self.assertEqual(manifest["manifest_version"], 3)
         self.assertEqual(set(manifest), {"manifest_version", "name", "description",
-                                         "version", "content_scripts", "permissions", "background"})
+                                         "version", "content_scripts", "permissions", "background", "content_security_policy"})
+        self.assertEqual(manifest["content_security_policy"]["extension_pages"].split("connect-src ")[1],
+                         "'self' http://127.0.0.1:5100/api/extensions/presence/adurite")
         self.assertEqual(manifest["permissions"], ["alarms"])
         self.assertEqual(manifest["background"], {"service_worker": "presence.js"})
         self.assertEqual(manifest["content_scripts"], [

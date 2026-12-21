@@ -44,6 +44,29 @@ class CatalogTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     host.registration(enabled, exe, registry)
 
+    def test_firefox_registration_and_origin(self):
+        registry = Registry()
+        with tempfile.TemporaryDirectory() as folder:
+            exe = Path(folder, "RolimonsApp.exe")
+            exe.touch()
+            host.registration(True, exe, registry, "firefox")
+            manifest = Path(registry.current)
+            spec = json.loads(manifest.read_text())
+            self.assertEqual(spec["allowed_extensions"], ["catalog@limdex.app"])
+            self.assertNotIn("allowed_origins", spec)
+            self.assertEqual(spec["path"], str(exe))
+            self.assertTrue(host.firefox_request([str(manifest), host.FIREFOX_ID], exe))
+            self.assertFalse(host.firefox_request([str(manifest), "other@limdex.app"], exe))
+            self.assertFalse(host.firefox_request([str(exe), host.FIREFOX_ID], exe))
+            self.assertFalse(host.firefox_request([str(manifest), host.FIREFOX_ID, "extra"], exe))
+            self.assertNotEqual(host.REGISTRY, host.FIREFOX_REGISTRY)
+            self.assertNotEqual(manifest.name, host.NAME + ".json")
+            host.registration(False, exe, registry, "firefox")
+            self.assertFalse(manifest.exists())
+            self.assertIsNone(registry.current)
+            with self.assertRaises(ValueError):
+                host.registration(True, exe, registry, "unsupported")
+
     def test_one_way_staging(self):
         saved = []
         def save(selection):

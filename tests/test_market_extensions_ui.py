@@ -169,7 +169,14 @@ class ExtensionSettingsTests(unittest.TestCase):
                     panel = self.page.locator("#" + button.get_attribute("aria-controls"))
                     expect(panel).to_be_visible()
                     link = panel.locator("a")
-                    self.assertTrue(link.get_attribute("href").startswith("https://github.com/limdexapp/"))
+                    if name == "Catalog":
+                        self.assertEqual(link.get_attribute("href"),
+                                         "https://chromewebstore.google.com/detail/limdex-catalog/"
+                                         "bhdhbhoeibkjhcajcpanjknkigcnkhmd")
+                        for label in ("Enable connector", "Remove connector"):
+                            expect(panel.get_by_role("button", name=label)).to_be_visible()
+                    else:
+                        self.assertTrue(link.get_attribute("href").startswith("https://github.com/limdexapp/"))
                     self.assertEqual(link.get_attribute("rel"), "noopener noreferrer")
                     self.assertTrue(self.page.locator("#tab-settings").evaluate(
                         "el=>el.scrollWidth<=el.clientWidth+1"))

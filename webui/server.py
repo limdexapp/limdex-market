@@ -379,8 +379,7 @@ def create_app(*, resume_services=()):
                 if section not in cfg or not isinstance(values, dict):
                     continue
                 cfg[section].update({k: v for k, v in values.items()
-                                     if not _keep_secret(section, k, v)
-                                     and (section, k) != ("adurite", "pending_app_export")})
+                                     if not _keep_secret(section, k, v)})
             try:
                 secure_settings.clear_requested(cfg, body)
             except ValueError as exc:

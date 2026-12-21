@@ -1150,14 +1150,16 @@ try{
         <span class="extension-status" data-extension="catalog" role="status" aria-label="Catalog connection">Checking…</span>
         <button class="btn" type="button" aria-label="Set up Catalog" aria-expanded="false" aria-controls="catalogSetup" onclick="toggleExtensionSetup(this)">Set up</button>
         <div class="extension-setup" id="catalogSetup" hidden>
-          <p class="hint">Staging for Adurite Deals requires the GitHub companion and Windows host. Store editions cannot stage.</p>
+          <p class="hint">Use Limdex Catalog 1.4 or later in Chrome to send matching items to Market.</p>
           <ol>
-            <li>Extract Catalog into <b>Rolimons Extension</b> beside <b>Rolimons Ecosystem</b>.</li>
-            <li>At <b>chrome://extensions</b>, enable Developer mode and choose <b>Load unpacked</b>. Select the extracted folder.</li>
-            <li>With Python 3.12 installed, run <b>install_host.bat</b> from that folder with the extension ID. Restart Chrome.</li>
-            <li>On the Rolimon’s catalog, choose <b>Stage</b> in the extension. In Adurite Deals, open <b>Catalog</b> and choose <b>Load staged items</b>.</li>
+            <li>If you skipped the connector during setup, enable it below.</li>
+            <li>Open Catalog in Chrome. Choose <b>Connect to Market</b> and approve the optional permission.</li>
+            <li>Choose <b>Send to Market</b>. In Adurite Deals, open <b>Catalog</b> and choose <b>Load staged items</b>.</li>
           </ol>
-          <a href="https://github.com/limdexapp/limdex-catalog" target="_blank" rel="noopener noreferrer">Get Catalog on GitHub</a>
+          <button class="btn" type="button" onclick="configureCatalog(true)">Enable connector</button>
+          <button class="btn" type="button" onclick="configureCatalog(false)">Remove connector</button>
+          <p id="catalogConnectorStatus" class="hint" role="status"></p>
+          <a href="https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd" target="_blank" rel="noopener noreferrer">Catalog on the Chrome Web Store</a>
         </div>
       </div>
       <div class="extension-row">
@@ -3268,6 +3270,15 @@ const SNIPE_CAP = 21;
 
 // The optional Chrome helpers report their presence to Market. Connection
 // does not imply that a Windows host is registered or that sync is enabled.
+async function configureCatalog(enabled){
+  const status = $("catalogConnectorStatus");
+  try {
+    status.textContent = await window.pywebview.api.configure_catalog(enabled);
+  } catch {
+    status.textContent = "Open Settings in the installed Market app to change the connector.";
+  }
+}
+
 let catalogConnected = false, catalogStaged = false, checkingExtensions = false;
 const extensionStartup = performance.now();
 const seenExtensions = new Set();
@@ -3317,6 +3328,7 @@ async function pollExtensions(){
     if(connected === true) seenExtensions.add(name);
     // Allow the first one-minute extension alarm to arrive after Market starts.
     const label = connected === true ? "Connected" : connected !== false ? "Unavailable" :
+      name === "catalog" && status.catalogReady ? "Ready" :
       seenExtensions.has(name) ? "Signal lost" :
       performance.now() - extensionStartup < 65000 ? "Waiting…" : "Not detected";
     if(el.textContent !== label) el.textContent = label;

@@ -13,6 +13,17 @@ import sys
 import threading
 import time
 
+# Chrome starts the same Market executable through a private stdio pipe.
+# Handle these one-shot commands before importing the server or starting the UI.
+if __name__ == "__main__" and len(sys.argv) > 1 and (
+        sys.argv[1].startswith("chrome-extension://") or sys.argv[1] in ("--register-catalog", "--remove-catalog")):
+    from core.catalog_host import run
+    try:
+        raise SystemExit(run(sys.argv[1:]))
+    except Exception:
+        raise SystemExit(1)
+
+
 # The watchdog restarts with different arguments. Keep the guard inherited.
 _OFFLINE_CHECK = __name__ == "__main__" and (
     "--offline-check" in sys.argv or os.environ.get("LIMDEX_OFFLINE_CHECK") == "1")
@@ -199,6 +210,22 @@ class WindowApi:
     def __init__(self):
         self._window = None
         self._maximized = False
+
+    def configure_catalog(self, enabled):
+        """An explicit native confirmation protects this desktop-only operation."""
+        if type(enabled) is not bool or not getattr(sys, "frozen", False):
+            return "Use the installed Windows version of Market."
+        action = "Allow" if enabled else "Remove"
+        prompt = ("Allow the official Limdex Catalog Chrome extension to stage item IDs and filters in Market?"
+                  if enabled else "Remove this installation’s Catalog connector? Your saved items will stay in Market.")
+        if ctypes.windll.user32.MessageBoxW(None, prompt, action + " Catalog connection", 0x124) != 6:
+            return "No changes made."
+        from core import catalog_host
+        try:
+            catalog_host.configure(enabled)
+        except (OSError, ValueError):
+            return "Could not change the connector. Check for another installation of Market."
+        return "Ready. Choose Connect to Market in Catalog." if enabled else "Connector removed."
 
     def get_update(self):
         return self._updater.status()

@@ -1,0 +1,155 @@
+"""One Chrome native-messaging request per process. No WebView or local server."""
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import sys
+import tempfile
+import time
+
+NAME = "app.limdex.catalog"
+ORIGIN = "chrome-extension://bhdhbhoeibkjhcajcpanjknkigcnkhmd/"
+REGISTRY = r"Software\Google\Chrome\NativeMessagingHosts" + "\\" + NAME
+LIMIT = 1024 * 1024
+FILTER = re.compile(r"rcf_(?:native_btn_filter-button-[\w-]{1,80}|native_txt_filter-[\w-]{1,64}|"
+                    r"premium_(?:min|max)|custom_[a-z_-]{1,40}_(?:min|max)|deleted_items|drop_enabled|drop_cfg)", re.ASCII)
+
+
+def registration(enabled, executable, registry):
+    """Only manage this installation's per-user entry. Do not replace other hosts."""
+    app = Path(executable).resolve(strict=True)
+    if app.name.lower() != "rolimonsapp.exe":
+        raise ValueError("Use the packaged Market app.")
+    manifest = app.with_name(NAME + ".json")
+    if manifest.is_symlink() or manifest.is_junction():
+        raise ValueError("Unexpected manifest link")
+    user = registry.HKEY_CURRENT_USER
+    try:
+        current = registry.QueryValue(user, REGISTRY)
+    except FileNotFoundError:
+        current = None
+    if current is not None and Path(current) != manifest:
+        raise ValueError("A different Market installation owns this connector.")
+    if not enabled:
+        if current is not None:
+            registry.DeleteKey(user, REGISTRY)
+        manifest.unlink(missing_ok=True)
+        return
+    spec = {"name": NAME, "description": "Limdex Catalog for Market",
+            "path": str(app), "type": "stdio", "allowed_origins": [ORIGIN]}
+    with tempfile.NamedTemporaryFile(mode="w", dir=app.parent, delete=False, encoding="utf8") as f:
+        temp = Path(f.name)
+        json.dump(spec, f)
+    try:
+        temp.replace(manifest)
+        registry.SetValue(user, REGISTRY, registry.REG_SZ, str(manifest))
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def configure(enabled):
+    if not getattr(sys, "frozen", False) or os.name != "nt":
+        raise ValueError("Use the Windows build of Market.")
+    import winreg
+    registration(enabled, sys.executable, winreg)
+
+
+def registered():
+    if os.name != "nt" or not getattr(sys, "frozen", False):
+        return False
+    import winreg
+    expected = Path(sys.executable).resolve().with_name(NAME + ".json")
+    try:
+        return expected.is_file() and Path(winreg.QueryValue(winreg.HKEY_CURRENT_USER, REGISTRY)) == expected
+    except OSError:
+        return False
+
+
+def valid_id(value):
+    return type(value) is int and 0 < value <= 9007199254740991
+
+
+def validate(filters):
+    if not isinstance(filters, dict) or len(filters) > 200:
+        raise ValueError("Invalid filter count")
+    for key, val in filters.items():
+        if not FILTER.fullmatch(key) or not isinstance(val, str):
+            raise ValueError("Invalid filter")
+        if key == "rcf_deleted_items":
+            deleted = json.loads(val)
+            if not isinstance(deleted, list) or not all(re.fullmatch(r"[0-9]{1,16}", str(i)) for i in deleted):
+                raise ValueError("Invalid exclusions")
+        elif key == "rcf_drop_cfg":
+            cfg = json.loads(val)
+            if not isinstance(cfg, dict) or set(cfg) != {"max_value_threshold", "whitelist", "price_ranges"}:
+                raise ValueError("Invalid drop rules")
+            numbers = [cfg["max_value_threshold"]]
+            bands = cfg["price_ranges"]
+            if not isinstance(bands, list) or len(bands) > 3 or not isinstance(cfg["whitelist"], list):
+                raise ValueError("Invalid ranges")
+            for band in bands:
+                if not isinstance(band, dict) or set(band) != {"low", "high", "tol"}:
+                    raise ValueError("Invalid range")
+                numbers.extend(band.values())
+            if not all(type(n) in (int, float) and 0 <= n < 1e16 for n in numbers) or not all(map(valid_id, cfg["whitelist"])):
+                raise ValueError("Invalid drop value")
+        elif not re.fullmatch(r"true|false|[-+.\d,]{0,32}", val, re.ASCII):
+            raise ValueError("Invalid setting")
+
+
+def stage(selection):
+    from core import config
+    with config.config_edit() as settings:
+        settings["adurite"]["pending_app_export"] = selection
+        config.save_config(settings)
+
+
+def handle(message, save=stage):
+    if message == {"action": "ping"}:
+        return {"ok": True, "protocol": 1}
+    if not isinstance(message, dict) or set(message) != {"action", "ids", "filters"} or message["action"] != "stage":
+        raise ValueError("Unsupported operation")
+    ids = message["ids"]
+    if not isinstance(ids, list) or not 1 <= len(ids) <= 50000 or not all(map(valid_id, ids)):
+        raise ValueError("Invalid item IDs")
+    validate(message["filters"])
+    save({"ids": ids, "saved_at": int(time.time()), "filters": message["filters"]})
+    return {"ok": True, "count": len(ids)}
+
+
+def serve(source, sink, save=stage):
+    try:
+        size, = struct.unpack("<I", source.read(4))
+        if not 0 < size <= LIMIT:
+            raise ValueError("Invalid length")
+        data = source.read(size)
+        if len(data) != size:
+            raise ValueError("Short message")
+        reply = handle(json.loads(data.decode("utf8")), save)
+    except (OSError, ValueError, TypeError, KeyError, struct.error, RecursionError):
+        reply = {"ok": False}
+    body = json.dumps(reply).encode()
+    sink.write(struct.pack("<I", len(body)) + body)
+    sink.flush()
+
+
+def run(args):
+    if args in (["--register-catalog"], ["--remove-catalog"]):
+        configure(args[0] == "--register-catalog")
+        return 0
+    if not args or args[0] != ORIGIN:
+        return 1
+    # A windowed PyInstaller application has no Python stdin/stdout objects.
+    import ctypes
+    import msvcrt
+    get_handle = ctypes.windll.kernel32.GetStdHandle
+    get_handle.restype = ctypes.c_void_p
+    def pipe(number, mode):
+        handle = get_handle(number)
+        if not handle or handle == ctypes.c_void_p(-1).value:
+            raise OSError("Missing Chrome pipe")
+        return os.fdopen(msvcrt.open_osfhandle(handle, os.O_BINARY | mode), "rb" if mode == os.O_RDONLY else "wb")
+    with pipe(-10, os.O_RDONLY) as source, pipe(-11, os.O_WRONLY) as sink:
+        serve(source, sink)
+    return 0

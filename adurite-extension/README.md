@@ -6,7 +6,7 @@ This optional Chrome extension finds the item and price from a new **Adurite Dea
 
 ## Replace the old userscript
 
-1. Disable the Adurite sniper in Tampermonkey. It can choose another listing when a price disappears.
+1. Check the item and price before acting on any alert. Listings can change while the page loads.
 2. Keep a verified Limdex Market checkout or extract the verified helper ZIP to a permanent folder. To build the ZIP from source, run `python tools/package_adurite_helper.py` in the checkout and look for `build/adurite-helper.zip`.
 3. Open `chrome://extensions`, enable **Developer mode**, select **Load unpacked** and choose the folder containing this helper’s `manifest.json`.
 4. Keep Chrome open. In Market, select the puzzle piece beside Settings. Allow about a minute for **Adurite Helper** to show **Connected**. **Use Adurite Helper when connected** starts on.

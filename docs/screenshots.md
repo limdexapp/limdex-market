@@ -12,7 +12,7 @@ These captures use the current interface and fictional data. Browser requests go
 
 ## Inspect staged IDs in Adurite Deals
 
-This example uses the GitHub Catalog companion and the optional Windows host.
+To stage a list, [connect Limdex Catalog to Market](setup.md) and choose **Send to Market**.
 
 ![Inspect staged IDs in Adurite Deals](screenshots/deals.png)
 

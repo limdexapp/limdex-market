@@ -1,4 +1,5 @@
 """One Chrome native-messaging request per process. No WebView or local server."""
+from contextlib import redirect_stdout
 import json
 import os
 from pathlib import Path
@@ -126,7 +127,9 @@ def serve(source, sink, save=stage):
         data = source.read(size)
         if len(data) != size:
             raise ValueError("Short message")
-        reply = handle(json.loads(data.decode("utf8")), save)
+        # Legacy first-run diagnostics must never enter the native message pipe.
+        with redirect_stdout(None):
+            reply = handle(json.loads(data.decode("utf8")), save)
     except (OSError, ValueError, TypeError, KeyError, struct.error, RecursionError):
         reply = {"ok": False}
     body = json.dumps(reply).encode()

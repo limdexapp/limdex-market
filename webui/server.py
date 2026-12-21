@@ -221,6 +221,8 @@ def create_app(*, resume_services=()):
         from core.catalog_host import registered
         if registered():
             status["catalogReady"] = True
+        if registered("firefox"):
+            status["catalogFirefoxReady"] = True
         status["staged"] = isinstance(staged, dict) and bool(staged.get("ids") or staged.get("filters"))
         # Refresh the preview on a new export, even if it has the same count
         # and second-resolution timestamp. Never export other settings here.

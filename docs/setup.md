@@ -65,8 +65,8 @@ git clone https://github.com/limdexapp/limdex-catalog.git "Rolimons Extension"
 
 Catalog staging, [Credential Sync](https://github.com/limdexapp/limdex-trades/tree/main/extension)
 and [Adurite Helper](../adurite-extension/README.md) are independent options.
-In Market 0.2.4 for Windows, enable the Catalog connector during setup or
-under **Settings → Extensions → Catalog → Set up**. In [Catalog for Chrome](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd)
+In Market 0.2.5 for Windows, enable the connector for Chrome or Firefox during setup or
+under **Settings → Extensions → Catalog → Set up**. Chrome also works with Market 0.2.4. In Catalog for Firefox or [Catalog for Chrome](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd)
 1.4 or later, open Settings and choose **Connect to Market**. Return to the
 preview and choose **Send to Market**. Choose **Disconnect Market** in the
 extension and **Remove connector** in Market to turn off the integration.

@@ -13,10 +13,13 @@ import sys
 import threading
 import time
 
-# Chrome starts the same Market executable through a private stdio pipe.
+# A browser starts the same Market executable through a private stdio pipe.
 # Handle these one-shot commands before importing the server or starting the UI.
 if __name__ == "__main__" and len(sys.argv) > 1 and (
-        sys.argv[1].startswith("chrome-extension://") or sys.argv[1] in ("--register-catalog", "--remove-catalog")):
+        sys.argv[1].startswith("chrome-extension://")
+        or sys.argv[1].lower().endswith(".firefox.json")
+        or sys.argv[1] in ("--register-catalog", "--remove-catalog",
+                           "--register-catalog-firefox", "--remove-catalog-firefox")):
     from core.catalog_host import run
     try:
         raise SystemExit(run(sys.argv[1:]))
@@ -211,18 +214,21 @@ class WindowApi:
         self._window = None
         self._maximized = False
 
-    def configure_catalog(self, enabled):
+    def configure_catalog(self, enabled, browser="chrome"):
         """An explicit native confirmation protects this desktop-only operation."""
         if type(enabled) is not bool or not getattr(sys, "frozen", False):
             return "Use the installed Windows version of Market."
+        if browser not in ("chrome", "firefox"):
+            return "Choose Chrome or Firefox."
+        label = browser.title()
         action = "Allow" if enabled else "Remove"
-        prompt = ("Allow the official Limdex Catalog Chrome extension to stage item IDs and filters in Market?"
-                  if enabled else "Remove this installation’s Catalog connector? Your saved items will stay in Market.")
+        prompt = (f"Allow the official Limdex Catalog {label} extension to stage item IDs and filters in Market?"
+                  if enabled else f"Remove the {label} Catalog connector? Your saved items will stay in Market.")
         if ctypes.windll.user32.MessageBoxW(None, prompt, action + " Catalog connection", 0x124) != 6:
             return "No changes made."
         from core import catalog_host
         try:
-            catalog_host.configure(enabled)
+            catalog_host.configure(enabled, browser)
         except (OSError, ValueError):
             return "Could not change the connector. Check for another installation of Market."
         return "Ready. Choose Connect to Market in Catalog." if enabled else "Connector removed."

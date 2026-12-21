@@ -173,6 +173,11 @@ class ExtensionSettingsTests(unittest.TestCase):
                         self.assertEqual(link.get_attribute("href"),
                                          "https://chromewebstore.google.com/detail/limdex-catalog/"
                                          "bhdhbhoeibkjhcajcpanjknkigcnkhmd")
+                        browser = panel.get_by_label("Browser")
+                        expect(browser).to_have_value("chrome")
+                        browser.select_option("firefox")
+                        expect(browser).to_have_value("firefox")
+                        browser.select_option("chrome")
                         for label in ("Enable connector", "Remove connector"):
                             expect(panel.get_by_role("button", name=label)).to_be_visible()
                     else:

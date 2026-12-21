@@ -1,4 +1,4 @@
-"""One Chrome native-messaging request per process. No WebView or local server."""
+"""One browser native-messaging request per process. No WebView or local server."""
 from contextlib import redirect_stdout
 import json
 import os
@@ -12,57 +12,69 @@ import time
 NAME = "app.limdex.catalog"
 ORIGIN = "chrome-extension://bhdhbhoeibkjhcajcpanjknkigcnkhmd/"
 REGISTRY = r"Software\Google\Chrome\NativeMessagingHosts" + "\\" + NAME
+FIREFOX_ID = "catalog@limdex.app"
+FIREFOX_REGISTRY = r"Software\Mozilla\NativeMessagingHosts" + "\\" + NAME
+FIREFOX_MANIFEST = NAME + ".firefox.json"
+BROWSERS = {"chrome": (REGISTRY, NAME + ".json"), "firefox": (FIREFOX_REGISTRY, FIREFOX_MANIFEST)}
 LIMIT = 1024 * 1024
 FILTER = re.compile(r"rcf_(?:native_btn_filter-button-[\w-]{1,80}|native_txt_filter-[\w-]{1,64}|"
                     r"premium_(?:min|max)|custom_[a-z_-]{1,40}_(?:min|max)|deleted_items|drop_enabled|drop_cfg)", re.ASCII)
 
 
-def registration(enabled, executable, registry):
+def registration(enabled, executable, registry, browser="chrome"):
     """Only manage this installation's per-user entry. Do not replace other hosts."""
     app = Path(executable).resolve(strict=True)
     if app.name.lower() != "rolimonsapp.exe":
         raise ValueError("Use the packaged Market app.")
-    manifest = app.with_name(NAME + ".json")
+    if browser not in BROWSERS:
+        raise ValueError("Unknown Catalog browser.")
+    key, filename = BROWSERS[browser]
+    manifest = app.with_name(filename)
     if manifest.is_symlink() or manifest.is_junction():
         raise ValueError("Unexpected manifest link")
     user = registry.HKEY_CURRENT_USER
     try:
-        current = registry.QueryValue(user, REGISTRY)
+        current = registry.QueryValue(user, key)
     except FileNotFoundError:
         current = None
     if current is not None and Path(current) != manifest:
         raise ValueError("A different Market installation owns this connector.")
     if not enabled:
         if current is not None:
-            registry.DeleteKey(user, REGISTRY)
+            registry.DeleteKey(user, key)
         manifest.unlink(missing_ok=True)
         return
     spec = {"name": NAME, "description": "Limdex Catalog for Market",
-            "path": str(app), "type": "stdio", "allowed_origins": [ORIGIN]}
+            "path": str(app), "type": "stdio"}
+    if browser == "firefox":
+        spec["allowed_extensions"] = [FIREFOX_ID]
+    else:
+        spec["allowed_origins"] = [ORIGIN]
     with tempfile.NamedTemporaryFile(mode="w", dir=app.parent, delete=False, encoding="utf8") as f:
         temp = Path(f.name)
         json.dump(spec, f)
     try:
         temp.replace(manifest)
-        registry.SetValue(user, REGISTRY, registry.REG_SZ, str(manifest))
+        registry.SetValue(user, key, registry.REG_SZ, str(manifest))
     finally:
         temp.unlink(missing_ok=True)
 
 
-def configure(enabled):
+def configure(enabled, browser="chrome"):
     if not getattr(sys, "frozen", False) or os.name != "nt":
         raise ValueError("Use the Windows build of Market.")
     import winreg
-    registration(enabled, sys.executable, winreg)
+    registration(enabled, sys.executable, winreg, browser)
 
 
-def registered():
+def registered(browser="chrome"):
     if os.name != "nt" or not getattr(sys, "frozen", False):
         return False
     import winreg
-    expected = Path(sys.executable).resolve().with_name(NAME + ".json")
+    key, filename = BROWSERS[browser]
+    expected = Path(sys.executable).resolve().with_name(filename)
     try:
-        return expected.is_file() and Path(winreg.QueryValue(winreg.HKEY_CURRENT_USER, REGISTRY)) == expected
+        return expected.is_file() and Path(winreg.QueryValue(winreg.HKEY_CURRENT_USER, key)) == expected
     except OSError:
         return False
 
@@ -137,13 +149,22 @@ def serve(source, sink, save=stage):
     sink.flush()
 
 
+def firefox_request(args, executable):
+    # Firefox supplies the absolute host manifest path followed by the extension ID.
+    if len(args) != 2 or args[1] != FIREFOX_ID:
+        return False
+    expected = Path(executable).resolve().with_name(FIREFOX_MANIFEST)
+    return Path(args[0]) == expected
+
+
 def run(args):
-    if args in (["--register-catalog"], ["--remove-catalog"]):
-        configure(args[0] == "--register-catalog")
-        return 0
-    if not args or args[0] != ORIGIN:
+    for browser, suffix in (("chrome", ""), ("firefox", "-firefox")):
+        if args in (["--register-catalog" + suffix], ["--remove-catalog" + suffix]):
+            configure(args[0].startswith("--register-"), browser)
+            return 0
+    if not args or (args[0] != ORIGIN and not firefox_request(args, sys.executable)):
         return 1
-    # Chrome supplies pipes even for a windowed executable. Prefer the existing
+    # Browsers supply pipes even for a windowed executable. Prefer the existing
     # streams so closing a second wrapper cannot invalidate Python's stdout.
     if sys.stdin is not None and sys.stdout is not None:
         serve(sys.stdin.buffer, sys.stdout.buffer)
@@ -157,7 +178,7 @@ def run(args):
     def pipe(number, mode):
         handle = get_handle(number)
         if not handle or handle == ctypes.c_void_p(-1).value:
-            raise OSError("Missing Chrome pipe")
+            raise OSError("Missing browser pipe")
         process = _winapi.GetCurrentProcess()
         duplicate = _winapi.DuplicateHandle(process, handle, process, 0, False, _winapi.DUPLICATE_SAME_ACCESS)
         return os.fdopen(msvcrt.open_osfhandle(duplicate, os.O_BINARY | mode), "rb" if mode == os.O_RDONLY else "wb")

@@ -1150,12 +1150,16 @@ try{
         <span class="extension-status" data-extension="catalog" role="status" aria-label="Catalog connection">Checking…</span>
         <button class="btn" type="button" aria-label="Set up Catalog" aria-expanded="false" aria-controls="catalogSetup" onclick="toggleExtensionSetup(this)">Set up</button>
         <div class="extension-setup" id="catalogSetup" hidden>
-          <p class="hint">Use Limdex Catalog 1.4 or later in Chrome to send matching items to Market.</p>
+          <p class="hint">Use Limdex Catalog 1.4 or later in Chrome or Firefox to send matching items to Market.</p>
           <ol>
-            <li>If you skipped the connector during setup, enable it below.</li>
-            <li>Open Catalog in Chrome. Choose <b>Connect to Market</b> and approve the optional permission.</li>
+            <li>Choose your browser and enable its connector below.</li>
+            <li>In Catalog settings, choose <b>Connect to Market</b> and approve the optional permissions.</li>
             <li>Choose <b>Send to Market</b>. In Adurite Deals, open <b>Catalog</b> and choose <b>Load staged items</b>.</li>
           </ol>
+          <label>Browser <select id="catalogBrowser" onchange="$('catalogConnectorStatus').textContent=''">
+            <option value="chrome">Chrome</option>
+            <option value="firefox">Firefox</option>
+          </select></label>
           <button class="btn" type="button" onclick="configureCatalog(true)">Enable connector</button>
           <button class="btn" type="button" onclick="configureCatalog(false)">Remove connector</button>
           <p id="catalogConnectorStatus" class="hint" role="status"></p>
@@ -3273,7 +3277,9 @@ const SNIPE_CAP = 21;
 async function configureCatalog(enabled){
   const status = $("catalogConnectorStatus");
   try {
-    status.textContent = await window.pywebview.api.configure_catalog(enabled);
+    const browser = $("catalogBrowser").value;
+    const reply = await window.pywebview.api.configure_catalog(enabled, browser);
+    if ($("catalogBrowser").value === browser) status.textContent = reply;
   } catch {
     status.textContent = "Open Settings in the installed Market app to change the connector.";
   }
@@ -3328,7 +3334,9 @@ async function pollExtensions(){
     if(connected === true) seenExtensions.add(name);
     // Allow the first one-minute extension alarm to arrive after Market starts.
     const label = connected === true ? "Connected" : connected !== false ? "Unavailable" :
-      name === "catalog" && status.catalogReady ? "Ready" :
+      name === "catalog" && status.catalogReady && status.catalogFirefoxReady ? "Ready" :
+      name === "catalog" && status.catalogFirefoxReady ? "Firefox ready" :
+      name === "catalog" && status.catalogReady ? "Chrome ready" :
       seenExtensions.has(name) ? "Signal lost" :
       performance.now() - extensionStartup < 65000 ? "Waiting…" : "Not detected";
     if(el.textContent !== label) el.textContent = label;

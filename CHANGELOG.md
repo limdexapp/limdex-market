@@ -1,5 +1,9 @@
 # Limdex Market releases
 
+## 0.2.5
+
+- Add an optional Firefox connector for Limdex Catalog 1.4 on Windows. Enable and remove it independently of Chrome. Both browsers send selections for manual review.
+
 ## 0.2.4
 
 - Receive staged selections from Limdex Catalog 1.4 for Chrome. Review them in Adurite Deals before loading them.

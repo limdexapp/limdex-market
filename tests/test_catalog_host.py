@@ -46,10 +46,13 @@ class CatalogTests(unittest.TestCase):
 
     def test_one_way_staging(self):
         saved = []
+        def save(selection):
+            print("Simulate first-run diagnostics")
+            saved.append(selection)
         for data in ({"action": "ping"}, {"action": "stage", "ids": [3, 9], "filters": {"rcf_custom_sellers_min": "2"}}):
             raw = json.dumps(data).encode()
             result = io.BytesIO()
-            host.serve(io.BytesIO(struct.pack("<I", len(raw)) + raw), result, saved.append)
+            host.serve(io.BytesIO(struct.pack("<I", len(raw)) + raw), result, save)
             body = result.getvalue()
             self.assertEqual(struct.unpack("<I", body[:4])[0], len(body)-4)
             self.assertTrue(json.loads(body[4:])["ok"])

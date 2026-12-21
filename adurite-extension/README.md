@@ -4,7 +4,7 @@ Use Market 0.2.2 or later for automatic detection with Helper 1.1.1.
 
 This optional Chrome extension finds the item and price from a new **Adurite Deals** alert. Market works without it. New alerts use ordinary links when the helper is disconnected.
 
-## Replace the old userscript
+## Install Adurite Helper
 
 1. Check the item and price before acting on any alert. Listings can change while the page loads.
 2. Keep a verified Limdex Market checkout or extract the verified helper ZIP to a permanent folder. To build the ZIP from source, run `python tools/package_adurite_helper.py` in the checkout and look for `build/adurite-helper.zip`.
@@ -22,6 +22,6 @@ If the item sells, prices change, multiple listings match or the page hides an i
 
 Chrome grants this extension access to the Adurite homepage. The helper reads item details and prices from the page. It needs no cookie, storage or native messaging permissions. Chrome’s alarms permission lets it send a fixed presence message to Market on this PC at `127.0.0.1:5100` at installation, browser startup and once a minute. The message excludes item details, account data and credentials. Adurite handles search as usual. Catalog and Credential Sync are separate.
 
-When enabled, a link includes the item name, ID, type, price and any listing ID after `#`. These details are visible to anyone with the alert. The browser requests the usual homepage. Without the extension, the fragment remains in the address bar. The helper ignores ordinary visits and older userscript parameters.
+When enabled, a link includes the item name, ID, type, price and any listing ID after `#`. These details are visible to anyone with the alert. The browser requests the usual homepage. Without the extension, the fragment remains in the address bar. The helper ignores ordinary visits.
 
 For plain links immediately, clear **Use Adurite Helper when connected** in **Settings → Extensions** and save. Remove **Limdex Adurite Helper** at `chrome://extensions` to stop its signals. A connection expires 135 seconds after the last signal.

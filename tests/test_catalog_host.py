@@ -54,7 +54,7 @@ class CatalogTests(unittest.TestCase):
             spec = json.loads(manifest.read_text())
             self.assertEqual(spec["allowed_extensions"], ["catalog@limdex.app"])
             self.assertNotIn("allowed_origins", spec)
-            self.assertEqual(spec["path"], str(exe))
+            self.assertEqual(spec["path"], str(exe.resolve(strict=True)))
             self.assertTrue(host.firefox_request([str(manifest), host.FIREFOX_ID], exe))
             self.assertFalse(host.firefox_request([str(manifest), "other@limdex.app"], exe))
             self.assertFalse(host.firefox_request([str(exe), host.FIREFOX_ID], exe))

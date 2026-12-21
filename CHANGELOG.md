@@ -1,5 +1,10 @@
 # Limdex Market releases
 
+## 0.2.4
+
+- Receive staged selections from Limdex Catalog 1.4 for Chrome. Review them in Adurite Deals before loading them.
+- Enable or remove the per-user Chrome connector under Settings → Extensions → Catalog.
+
 ## 0.2.3
 
 - Restore Windows update checks after the move to the limdexapp GitHub account. Credential Sync and saved settings are unchanged.

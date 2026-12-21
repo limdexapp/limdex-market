@@ -218,6 +218,9 @@ def create_app(*, resume_services=()):
             return "", 403
         staged = core_config.ensure_ready().get("adurite", {}).get("pending_app_export")
         status = {name: extensions.connected(name) for name in extensions.NAMES}
+        from core.catalog_host import registered
+        if registered():
+            status["catalogReady"] = True
         status["staged"] = isinstance(staged, dict) and bool(staged.get("ids") or staged.get("filters"))
         # Refresh the preview on a new export, even if it has the same count
         # and second-resolution timestamp. Never export other settings here.
@@ -376,7 +379,8 @@ def create_app(*, resume_services=()):
                 if section not in cfg or not isinstance(values, dict):
                     continue
                 cfg[section].update({k: v for k, v in values.items()
-                                     if not _keep_secret(section, k, v)})
+                                     if not _keep_secret(section, k, v)
+                                     and (section, k) != ("adurite", "pending_app_export")})
             try:
                 secure_settings.clear_requested(cfg, body)
             except ValueError as exc:

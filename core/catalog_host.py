@@ -140,16 +140,24 @@ def run(args):
         return 0
     if not args or args[0] != ORIGIN:
         return 1
-    # A windowed PyInstaller application has no Python stdin/stdout objects.
+    # Chrome supplies pipes even for a windowed executable. Prefer the existing
+    # streams so closing a second wrapper cannot invalidate Python's stdout.
+    if sys.stdin is not None and sys.stdout is not None:
+        serve(sys.stdin.buffer, sys.stdout.buffer)
+        return 0
+    # The windowed bootloader can also leave the Python streams unset.
     import ctypes
     import msvcrt
+    import _winapi
     get_handle = ctypes.windll.kernel32.GetStdHandle
     get_handle.restype = ctypes.c_void_p
     def pipe(number, mode):
         handle = get_handle(number)
         if not handle or handle == ctypes.c_void_p(-1).value:
             raise OSError("Missing Chrome pipe")
-        return os.fdopen(msvcrt.open_osfhandle(handle, os.O_BINARY | mode), "rb" if mode == os.O_RDONLY else "wb")
+        process = _winapi.GetCurrentProcess()
+        duplicate = _winapi.DuplicateHandle(process, handle, process, 0, False, _winapi.DUPLICATE_SAME_ACCESS)
+        return os.fdopen(msvcrt.open_osfhandle(duplicate, os.O_BINARY | mode), "rb" if mode == os.O_RDONLY else "wb")
     with pipe(-10, os.O_RDONLY) as source, pipe(-11, os.O_WRONLY) as sink:
         serve(source, sink)
     return 0

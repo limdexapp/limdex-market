@@ -21,7 +21,7 @@ idna==3.22
 itsdangerous==2.2.0
 Jinja2==3.1.6
 MarkupSafe==3.0.4
-multidict==7.2.1
+multidict==7.3.0
 packaging==26.4
 pefile==2024.8.26
 pillow==13.0.0

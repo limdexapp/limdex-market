@@ -55,7 +55,7 @@ Keep the executable with its companion `_internal` folder. Runtime `data/`
 belongs to the installation that created it; back it up before moving or
 replacing an installation. Do not upload that folder.
 
-For both desktop apps and native messaging, use these sibling directory names:
+Use these sibling directory names for source tests. The Chrome Web Store version of Catalog needs no sibling folder.
 
 ```powershell
 git clone https://github.com/limdexapp/limdex-market.git "Rolimons Ecosystem"
@@ -65,18 +65,20 @@ git clone https://github.com/limdexapp/limdex-catalog.git "Rolimons Extension"
 
 Catalog staging, [Credential Sync](https://github.com/limdexapp/limdex-trades/tree/main/extension)
 and [Adurite Helper](../adurite-extension/README.md) are independent options.
-Only use the installer for the host you chose. Adurite Helper needs no host.
-Disable the old Tampermonkey script before loading Adurite Helper.
+In Market 0.2.4 for Windows, enable the Catalog connector during setup or
+under **Settings → Extensions → Catalog → Set up**. In [Catalog for Chrome](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd)
+1.4 or later, open Settings and choose **Connect to Market**. Return to the
+preview and choose **Send to Market**. Choose **Disconnect Market** in the
+extension and **Remove connector** in Market to turn off the integration.
 
-Select the puzzle piece beside Settings to see each connection and its setup
-steps. Use the GitHub Catalog companion 1.3, Adurite Helper 1.1 or Credential Sync 1.2 or newer. Standalone Catalog store editions cannot stage items or signal Market.
+Adurite Helper and Credential Sync use separate connection signals.
 Reload upgraded extensions at `chrome://extensions` and accept Chrome’s alarms
 permission if prompted. Keep Chrome open and wait about a minute. Open the
 Credential Sync popup (1.2.1 or later) for an immediate signal. A connection
 can linger for just over two minutes after Chrome closes. Market uses signals
 from any local profile, so open an alert in the profile with Adurite Helper.
 
-- **Adurite Deals → Catalog** appears when connected or when you have staged
+- **Adurite Deals → Catalog** appears when you have staged
   IDs, saved filters or applied items. Choose **Load staged items** to apply a
   new export. **Load filters** runs supported criteria against the catalog. If a filter requires the browser, choose **Load staged items** to use the exact exported IDs. Catalog’s copy and download actions work independently.
 - **Use Adurite Helper when connected** is on by default. Clear it in

@@ -1,6 +1,8 @@
 # Limdex Market
 
-Plan trade ads, track wanted items and watch marketplace listings on Windows. Discord scheduling is a separate service.
+Schedule trade ads, get alerts for matching ads and track marketplace prices on Windows.
+
+[Download Market](https://limdex.app/downloads#rolimons) · [Guide](https://limdex.app/docs-rolimons) · [Discord support](https://discord.gg/fBh9XFJJyP)
 
 ![Ad Poster with a draft and a stopped loop](docs/screenshots/ad-poster.png)
 

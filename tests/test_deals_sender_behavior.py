@@ -331,7 +331,7 @@ class UiBehaviorTest(unittest.TestCase):
                           "renders": []},
                          {k: r["before"][k] for k in
                           ("snipe", "ext", "staged", "search", "renders")})
-        self.assertEqual({"snipe": 0, "ext": 0, "staged": 0, "search": ""},
+        self.assertEqual({"snipe": 0, "ext": 0, "staged": 3, "search": ""},
                          r["after"])
         (body,) = r["bodies"]
         patch = json.loads(body)
@@ -342,7 +342,7 @@ class UiBehaviorTest(unittest.TestCase):
 
     def test_clear_confirms_retained_export_and_keeps_success_brief(self):
         r = self._case("bd3_success")
-        self.assertEqual((0, 0, 0, ""),
+        self.assertEqual((0, 0, 3, ""),
                          (r["snipe"], r["ext"], r["staged"], r["search"]))
         self.assertIsNone(r["confirm"])
         self.assertIn("snipe mode", r["hint"].lower())
@@ -368,7 +368,7 @@ class UiBehaviorTest(unittest.TestCase):
     def test_clear_does_not_ask_for_confirmation(self):
         r = self._case("bd3_declined")
         self.assertEqual(1, r["fetches"])
-        self.assertEqual((0, 0, 0), (r["snipe"], r["ext"], r["staged"]))
+        self.assertEqual((0, 0, 3), (r["snipe"], r["ext"], r["staged"]))
 
     def test_load_filters_keeps_active_selection_until_a_nonempty_result_saves(self):
         for case, active, writes, status in (

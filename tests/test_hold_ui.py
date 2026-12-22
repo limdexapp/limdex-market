@@ -33,6 +33,10 @@ const field = {type:'password', tagName:'INPUT', value:'test-secret',
 const attrs = {'aria-pressed':'false'};
 const button = {getAttribute:k=>attrs[k], setAttribute:(k,v)=>attrs[k]=v};
 const $ = id=>field;
+const secretTimers = new Map();
+let pending = null;
+const setTimeout = (fn, delay) => { assert.equal(delay, 15000); pending = fn; return 1; };
+const clearTimeout = () => { pending = null; };
 ''' + fn + '''
 toggleSecret('sample', button);
 assert.equal(field.type,'text'); assert.equal(attrs['aria-pressed'],'true');
@@ -41,7 +45,7 @@ toggleSecret('sample', button);
 assert.equal(field.type,'password'); assert.equal(attrs['aria-pressed'],'false');
 field.tagName='TEXTAREA';
 toggleSecret('sample', button); assert.equal(hidden,false);
-toggleSecret('sample', button); assert.equal(hidden,true);
+pending(); assert.equal(hidden,true);
 assert.equal(field.value,'test-secret');
 '''
         result = subprocess.run([shutil.which("node"), "-e", script], capture_output=True, text=True)

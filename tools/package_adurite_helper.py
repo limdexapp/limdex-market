@@ -1,4 +1,5 @@
-"""Create an unpacked Chrome extension ZIP from the committed Market files."""
+"""Package an Adurite Helper browser edition from the committed Market files."""
+import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -14,13 +15,7 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
-def package():
-    if git("status", "--porcelain", "--untracked-files=all").strip():
-        raise SystemExit("Use a clean Market checkout")
-    revision = git("rev-parse", "HEAD").decode().strip()
-    contents = {name: git("show", f"{revision}:adurite-extension/{name}") for name in FILES}
-    contents["LICENSE"] = git("show", revision + ":LICENSE")
-    manifest = json.loads(contents["manifest.json"])
+def validate_manifest(manifest):
     if (set(manifest) != {"manifest_version", "name", "description", "version", "content_scripts",
                              "permissions", "background", "content_security_policy", "icons", "action"}
             or manifest["icons"] != ICONS
@@ -34,10 +29,35 @@ def package():
                 {"matches": ["https://adurite.com/"], "js": ["content.js"], "run_at": "document_start"}
             ]):
         raise ValueError("Review the Adurite Helper manifest and its permissions before packaging")
+
+
+def firefox_manifest(chrome_manifest):
+    return dict(chrome_manifest, background={"scripts": ["presence.js"]}, incognito="not_allowed",
+                browser_specific_settings={"gecko": {
+                    "id": "adurite-helper@limdex.app",
+                    "strict_min_version": "140.0",
+                    "data_collection_permissions": {"required": ["none"]},
+                }})
+
+
+def package(browser="chrome"):
+    if git("status", "--porcelain", "--untracked-files=all").strip():
+        raise SystemExit("Use a clean Market checkout")
+    revision = git("rev-parse", "HEAD").decode().strip()
+    contents = {name: git("show", f"{revision}:adurite-extension/{name}") for name in FILES}
+    contents["LICENSE"] = git("show", revision + ":LICENSE")
+    manifest = json.loads(contents["manifest.json"])
+    validate_manifest(manifest)
+    name = "adurite-helper.zip"
+    if browser == "firefox":
+        manifest = firefox_manifest(manifest)
+        contents["manifest.json"] = (json.dumps(manifest, indent=2) + "\n").encode()
+        contents["README.md"] = git("show", f"{revision}:adurite-extension/FIREFOX.md")
+        name = f"adurite-helper-firefox-{manifest['version']}.zip"
     meta = {"commit": revision, "version": manifest["version"],
             "files": {name: sha256(data).hexdigest() for name, data in contents.items()}}
     contents["BUILD.json"] = (json.dumps(meta, indent=2, sort_keys=True) + "\n").encode()
-    output = ROOT / "build" / "adurite-helper.zip"
+    output = ROOT / "build" / name
     output.parent.mkdir(exist_ok=True)
     with ZipFile(output, "w") as archive:
         for name, data in sorted(contents.items()):
@@ -55,4 +75,6 @@ def package():
 
 
 if __name__ == "__main__":
-    package()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--browser", choices=("chrome", "firefox"), default="chrome")
+    package(parser.parse_args().browser)

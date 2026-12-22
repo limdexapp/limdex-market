@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import os
+import platform
 import re
 import time
 import traceback
@@ -16,10 +17,11 @@ from uuid import uuid4
 
 from flask import Flask, g, jsonify, request, render_template, send_file, got_request_exception
 
-from adurite_api import MAX_RATE
+from adurite_api import MAX_RATE, adurite_link
 from core import config as core_config, secure_settings
 from core import ad_valuation, imgcache, poster_loops, routility_ads
-from core import extensions, state
+from core import catalog_host, extensions, state
+from core.updates import VERSION
 
 
 MASK = "\u2022" * 8
@@ -33,7 +35,12 @@ def _masked_config(cfg):
     """Only return credential presence and the non-secret expiration time."""
     from rolimons_api import roli_verification_expiry
     out = dict(cfg)
+    for section in ("credentials", "rolimons"):
+        # These legacy compatibility sections are never read by the Market UI.
+        out.pop(section, None)
     for section, keys in SECRET_KEYS.items():
+        if section not in out:
+            continue
         values = cfg.get(section)
         if not isinstance(values, dict):
             continue
@@ -190,7 +197,9 @@ def create_app(*, resume_services=()):
 
     @app.get("/")
     def index():
-        return render_template("index.html", resume=resume)
+        return render_template("index.html", resume=resume, market_version=VERSION, market_architecture=platform.machine(),
+                               sample_alert=adurite_link({"item_id": "90101", "name": "Azure crystal",
+                                                          "price": "12.50", "listing_id": "limdex_sample"}, True))
 
     @app.post("/api/extensions/presence/<name>")
     def extension_presence(name):
@@ -216,24 +225,38 @@ def create_app(*, resume_services=()):
     def extension_status():
         if request.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
             return "", 403
-        staged = core_config.ensure_ready().get("adurite", {}).get("pending_app_export")
+        staged = catalog_host.latest_export(core_config.ensure_ready())
         status = {name: extensions.connected(name) for name in extensions.NAMES}
-        from core.catalog_host import registered
-        if registered():
+        if catalog_host.registered():
             status["catalogReady"] = True
-        if registered("firefox"):
+        if catalog_host.registered("firefox"):
             status["catalogFirefoxReady"] = True
         status["staged"] = isinstance(staged, dict) and bool(staged.get("ids") or staged.get("filters"))
-        # Refresh the preview on a new export, even if it has the same count
-        # and second-resolution timestamp. Never export other settings here.
+        if status["staged"] and type(staged.get("saved_at")) is int:
+            status["lastExportAt"] = staged["saved_at"]
+        shared_revision = staged.get("revision") if isinstance(staged, dict) else None
+        if catalog_host.shared_connection():
+            status["catalogConnection"] = True
+        if failure := catalog_host.latest_failure(shared_revision):
+            status["exportError"] = failure
+        # Send the preview only when requested, and only when it changed.
         revision = request.headers.get("X-Catalog-Preview")
         if revision is not None and status["staged"]:
             preview = {k: staged[k] for k in ("ids", "saved_at", "filters") if k in staged}
             data = json.dumps(preview, sort_keys=True).encode()
-            status["revision"] = hashlib.sha256(data).hexdigest()
+            status["revision"] = staged.get("revision") or hashlib.sha256(data).hexdigest()
             if revision != status["revision"]:
                 status["preview"] = preview
         return jsonify(status), 200, {"Cache-Control": "no-store"}
+
+    @app.post("/api/release-notes/dismiss")
+    def dismiss_release_notes():
+        with core_config.config_edit() as settings:
+            versions = settings["app"].get("dismissed_release_notes", [])
+            if VERSION not in versions:
+                settings["app"]["dismissed_release_notes"] = [*versions, VERSION]
+                core_config.save_config(settings)
+        return "", 204
 
     # ---- config ----
     @app.get("/api/config")

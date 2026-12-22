@@ -63,28 +63,14 @@ git clone https://github.com/limdexapp/limdex-trades.git "Trade Bot Ecosystem"
 git clone https://github.com/limdexapp/limdex-catalog.git "Rolimons Extension"
 ```
 
-Catalog staging, [Credential Sync](https://github.com/limdexapp/limdex-trades/tree/main/extension)
-and [Adurite Helper](../adurite-extension/README.md) are independent options.
-In Market 0.2.5 for Windows, enable the connector for Chrome or Firefox during setup or
-under **Settings → Extensions → Catalog → Set up**. Chrome also works with Market 0.2.4. In Catalog for Firefox or [Catalog for Chrome](https://chromewebstore.google.com/detail/limdex-catalog/bhdhbhoeibkjhcajcpanjknkigcnkhmd)
-1.4 or later, open Settings and choose **Connect to Market**. Return to the
-preview and choose **Send to Market**. Choose **Disconnect Market** in the
-extension and **Remove connector** in Market to turn off the integration.
+## Extension connections
 
-Adurite Helper and Credential Sync use separate connection signals.
-Reload upgraded extensions at `chrome://extensions` and accept Chrome’s alarms
-permission if prompted. Keep Chrome open and wait about a minute. Open the
-Credential Sync popup (1.2.1 or later) for an immediate signal. A connection
-can linger for just over two minutes after Chrome closes. Market uses signals
-from any local profile, so open an alert in the profile with Adurite Helper.
+Catalog, Credential Sync and Adurite Helper work independently. Enable or remove only the extension or connector you need.
 
-- **Adurite Deals → Catalog** appears when you have staged
-  IDs, saved filters or applied items. Choose **Load staged items** to apply a
-  new export. **Load filters** runs supported criteria against the catalog. If a filter requires the browser, choose **Load staged items** to use the exact exported IDs. Catalog’s copy and download actions work independently.
-- **Use Adurite Helper when connected** is on by default. Clear it in
-  **Settings → Extensions** and save to keep new alert links plain.
-- **Connected** does not enable Credential Sync or verify a native host.
-  Review services and site permissions in Chrome before enabling any sync.
+- For **Export to Limdex**, install the optional [Catalog Setup connector](https://limdex.app/docs-catalog). Export from Catalog, then open **Adurite Deals > Catalog > Import from Catalog**. Review the count and saved time. **Load staged items** applies that review to Deals. **Load filters** recalculates the supported criteria and may produce different results. If an installed edition still shows **Send to Market**, use **Settings > Extensions > Catalog > Older Market-only connector** and follow that edition's connection settings. Browser copy and file downloads do not require either connector.
+- For Adurite Helper, keep its Chrome profile open and allow about a minute for detection. Open a new alert in that same profile. Clear **Use Adurite Helper when connected** in Settings and save to use plain links. [Adurite Helper setup](../adurite-extension/README.md)
+- **Waiting for Chrome** means Market has no recent signal. **Detected** confirms only the signal. **Ready** confirms a successful recent check from Catalog Setup. A browser signal can last briefly after the browser closes. Your latest successful export remains available.
+- Open **Extension troubleshooting** in Settings to preview and copy connection checks for support.
 
 ## Discord notifications on Windows
 

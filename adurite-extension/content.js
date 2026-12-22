@@ -123,20 +123,26 @@
       "border: 1px solid GrayText; border-radius: 12px; background: Canvas; color: CanvasText;",
       "box-shadow: 0 3px 20px #0003; font: 14px/1.4 system-ui, sans-serif }",
       "p { flex: 1; margin: 0; overflow-wrap: anywhere } strong, span { display: block }",
-      "button { font: inherit; padding: 6px; min-height: 44px; cursor: pointer }"
+      "button { font: inherit; padding: 6px 10px; min-height: 44px; border: 1px solid GrayText;",
+      "border-radius: 6px; color: ButtonText; background: ButtonFace; cursor: pointer }",
+      "button:focus-visible { outline: 2px solid Highlight; outline-offset: 3px }"
     ].join(" ");
     const row = document.createElement("div");
     const message = document.createElement("p");
-    message.setAttribute("role", "status");
+
     const title = document.createElement("strong");
     title.textContent = target.name + " · " + (target.cents / 100).toLocaleString("en-US", {
       style: "currency", currency: "USD"
     });
     const status = document.createElement("span");
+    status.setAttribute("role", "status");
     const dismiss = document.createElement("button");
     dismiss.type = "button";
     dismiss.textContent = "Dismiss";
     dismiss.addEventListener("click", close);
+    box.addEventListener("keydown", event => {
+      if (event.key === "Escape") close();
+    });
     message.append(title, status);
     row.append(message, dismiss);
     shadow.append(css, row);

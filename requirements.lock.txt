@@ -26,7 +26,7 @@ packaging==26.4
 pefile==2024.8.26
 pillow==13.0.0
 propcache==0.5.4
-protobuf==7.37.0
+protobuf==7.37.1
 proxy_tools==0.1.0
 pycparser==3.12
 pyinstaller-hooks-contrib==2026.11

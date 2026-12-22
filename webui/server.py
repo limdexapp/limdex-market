@@ -17,7 +17,7 @@ from uuid import uuid4
 
 from flask import Flask, g, jsonify, request, render_template, send_file, got_request_exception
 
-from adurite_api import MAX_RATE, adurite_link
+from adurite_api import MAX_RATE
 from core import config as core_config, secure_settings
 from core import ad_valuation, imgcache, poster_loops, routility_ads
 from core import catalog_host, extensions, state
@@ -197,9 +197,8 @@ def create_app(*, resume_services=()):
 
     @app.get("/")
     def index():
-        return render_template("index.html", resume=resume, market_version=VERSION, market_architecture=platform.machine(),
-                               sample_alert=adurite_link({"item_id": "90101", "name": "Azure crystal",
-                                                          "price": "12.50", "listing_id": "limdex_sample"}, True))
+        return render_template("index.html", resume=resume, market_version=VERSION,
+                               market_architecture=platform.machine())
 
     @app.post("/api/extensions/presence/<name>")
     def extension_presence(name):

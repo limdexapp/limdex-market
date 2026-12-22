@@ -126,6 +126,17 @@ class ExtensionSettingsTests(unittest.TestCase):
         expect(self.page.locator("#marketWhatsNew")).to_be_visible()
         expect(self.page.locator("#marketWhatsNewTitle")).to_be_focused()
 
+    def test_update_links_are_distinct_and_sample_opens_the_guide(self):
+        self.settings.click()
+        for name in ("catalog", "adurite", "credentials"):
+            card = self.page.locator("#marketExtension-" + name)
+            card.locator("button[aria-controls]").click()
+            targets = card.locator("a").evaluate_all("links => links.map(link => link.href)")
+            self.assertEqual(len(set(targets)), len(targets))
+        self.page.locator(".market-helper-sample summary").click()
+        sample = self.page.get_by_role("link", name="Watch the sample alert")
+        expect(sample).to_have_attribute("href", "https://limdex.app/docs-adurite#adurite-helper-guide")
+
     def test_settings_cards_fit_both_themes(self):
         for theme in ("dark", "light"):
             self.page.evaluate("theme=>document.documentElement.dataset.theme=theme", theme)

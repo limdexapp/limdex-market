@@ -62,6 +62,23 @@ class ManifestTests(unittest.TestCase):
             {"matches": [HOME], "js": ["content.js"], "run_at": "document_start"}
         ])
 
+    def test_firefox_keeps_homepage_and_local_presence_scope(self):
+        from tools.package_adurite_helper import firefox_manifest, validate_manifest
+
+        chrome = json.loads((EXTENSION / "manifest.json").read_bytes())
+        validate_manifest(chrome)
+        firefox = firefox_manifest(chrome)
+        self.assertEqual(firefox["background"], {"scripts": ["presence.js"]})
+        self.assertEqual(firefox["incognito"], "not_allowed")
+        self.assertEqual(firefox["browser_specific_settings"]["gecko"], {
+            "id": "adurite-helper@limdex.app", "strict_min_version": "140.0",
+            "data_collection_permissions": {"required": ["none"]},
+        })
+        for field in ("permissions", "content_scripts", "content_security_policy"):
+            self.assertEqual(firefox[field], chrome[field])
+        self.assertNotIn("host_permissions", firefox)
+        self.assertNotIn("optional_permissions", firefox)
+
 
 @contextmanager
 def browser(engine, installed=True):

@@ -1032,11 +1032,11 @@ try{
         </details>
         <span class="hint" id="exportSkipped" role="status" aria-live="polite"></span>
         <div class="row staged-actions">
-          <button class="btn btn-primary" id="btn-load-app-export" onclick="loadAppExport()">Load staged items</button>
-          <button class="btn" id="btn-run-export-filters" onclick="runExportFilters()">Load filters</button>
-          <button class="btn btn-danger clear-targets" id="btn-clear-app-export" onclick="clearDealsExtension()" aria-label="Clear targets"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+          <button class="btn btn-primary" id="btn-load-app-export" hidden onclick="loadAppExport()">Load staged items</button>
+          <button class="btn" id="btn-run-export-filters" hidden onclick="runExportFilters()">Load filters</button>
+          <button class="btn btn-danger clear-targets" id="btn-clear-app-export" hidden onclick="clearDealsExtension()" aria-label="Clear targets"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
           <span class="hint" id="appExportHint" role="status"></span></div>
-        <div class="row"><input type="text" id="stagedSearch" placeholder="Filter staged items" autocomplete="off" aria-label="Filter staged items by name, Rolimons or Routility acronym, or ID" style="flex:1"><button class="btn" onclick="stagedFilterClear()">Clear search</button></div>
+        <div class="row" id="stagedSearchRow" hidden><input type="text" id="stagedSearch" placeholder="Filter staged items" autocomplete="off" aria-label="Filter staged items by name, Rolimons or Routility acronym, or ID" style="flex:1"><button class="btn" onclick="stagedFilterClear()">Clear search</button></div>
         <div class="invgrid" id="stagedCell" role="region" aria-label="Staged items" tabindex="0" style="margin-top:8px"><div class="state"><div class="state-title">Nothing staged</div></div></div>
       </div>
     </div>
@@ -1189,7 +1189,7 @@ try{
           <div class="market-extension-links">
             <a href="https://limdex.app/extensions#catalog" target="_blank" rel="noopener noreferrer">Get extension</a>
             <a href="https://limdex.app/docs-catalog#catalog-import" target="_blank" rel="noopener noreferrer">Watch guide</a>
-            <a href="https://limdex.app/docs-catalog" target="_blank" rel="noopener noreferrer">Repair installation</a>
+            <a href="https://limdex.app/docs-catalog#catalog-repair" target="_blank" rel="noopener noreferrer">Repair installation</a>
             <a href="https://limdex.app/extensions#catalog" target="_blank" rel="noopener noreferrer">Check for updates</a>
           </div>
           <details class="market-legacy-connector">
@@ -1214,7 +1214,7 @@ try{
           <div class="market-extension-links">
             <a href="https://limdex.app/extensions#adurite-helper" target="_blank" rel="noopener noreferrer">Get extension</a>
             <a href="https://limdex.app/docs-adurite#adurite-helper-guide" target="_blank" rel="noopener noreferrer">Watch guide</a>
-            <a href="https://limdex.app/docs-adurite" target="_blank" rel="noopener noreferrer">Browser troubleshooting</a>
+            <a href="https://limdex.app/docs-adurite#adurite-troubleshooting" target="_blank" rel="noopener noreferrer">Browser troubleshooting</a>
             <a href="https://limdex.app/extensions#adurite-helper" target="_blank" rel="noopener noreferrer">Check for updates</a>
           </div>
           <details class="market-helper-sample"><summary>Sample alert</summary>
@@ -3612,6 +3612,12 @@ function stagedMatches(){
 }
 
 function renderStagedPane(){
+  const hasItems = !!stagedInfo.ids?.length;
+  const hasFilters = !!Object.keys(stagedInfo.filters || {}).length;
+  $("btn-load-app-export").hidden = !hasItems;
+  $("btn-run-export-filters").hidden = !hasFilters;
+  $("btn-clear-app-export").hidden = !extLoaded.size;
+  $("stagedSearchRow").hidden = !hasItems;
   const el = $("stagedCell");
   if(!el) return;
   const shown = stagedMatches().slice(0, SNIPE_CAP);
@@ -3623,7 +3629,7 @@ function renderStagedPane(){
     : ((stagedInfo.ids || []).length
         ? emptyState("No Matches in the Staged Set", "", '<button class="btn" onclick="stagedFilterClear()">Clear Filter</button>')
         : catalogStaged || Object.keys(stagedInfo.filters || {}).length
-          ? emptyState("Saved Catalog export", "Load staged items or filters to apply your export.")
+          ? emptyState("Saved Catalog export", hasFilters ? "Load filters to apply your export." : "Select Import from Catalog to review your export.")
           : emptyState("Nothing staged", "Choose Export to Limdex in Catalog, then use Import from Catalog here.")));
   syncClearBtns();
 }

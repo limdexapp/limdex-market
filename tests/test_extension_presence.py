@@ -1,4 +1,7 @@
 """Test the loopback signal without starting a server or reading real settings."""
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -22,6 +25,9 @@ class ExtensionPresenceTests(unittest.TestCase):
         self.staged = {}
         self.enterContext(patch("core.config.ensure_ready", return_value={
             "adurite": {"pending_app_export": self.staged}}))
+        self.config = Path(self.enterContext(TemporaryDirectory())) / "config.json"
+        self.sidecar = self.config.with_name(self.config.name + extensions.CREDENTIAL_STATUS_SUFFIX)
+        self.enterContext(patch("core.config.config_path", return_value=str(self.config)))
         self.client = create_app().test_client(use_cookies=False)
 
     def signal(self, name="catalog", **overrides):
@@ -98,3 +104,46 @@ class ExtensionPresenceTests(unittest.TestCase):
             response = self.client.open(path, method=method, headers=HEADERS, base_url=HOST)
             self.assertEqual(response.status_code, 403)
             self.assertNotIn("Access-Control-Allow-Origin", response.headers)
+
+    def test_credential_sync_uses_recent_check_and_keeps_historical_success(self):
+        clock = self.enterContext(patch("core.extensions.time", return_value=1797971400))
+        recent = "2026-12-22T20:30:00Z"
+        self.signal("credentials")
+        self.assertTrue(self.status()["credentials"])
+        self.assertNotIn("credentialsConnection", self.status())
+        self.assertNotIn("credentialLastSync", self.status())
+        record = {"version": 1, "browser_seen_at": recent, "connection_checked_at": recent,
+                  "last_success": {"rolimons": "2026-12-22T20:29:00Z",
+                                   "roblox": "2026-12-22T20:30:01Z", "unknown": recent},
+                  "private": "FIXTURE-PRIVATE"}
+        self.sidecar.write_text(json.dumps(record), encoding="utf-8")
+        result = self.status()
+        self.assertTrue(result["credentialsConnection"])
+        self.assertEqual(result["credentialLastSync"], {"rolimons": 1797971340})
+        self.assertNotIn("FIXTURE-PRIVATE", str(result))
+
+        self.clock.return_value += 150
+        clock.return_value += 150
+        record["last_success"].pop("roblox")
+        self.sidecar.write_text(json.dumps(record), encoding="utf-8")
+        result = self.status()
+        self.assertFalse(result["credentials"])
+        self.assertNotIn("credentialsConnection", result)
+        self.assertEqual(result["credentialLastSync"], {"rolimons": 1797971340})
+
+    def test_invalid_status_and_browser_only_signals_cannot_claim_ready(self):
+        clock = self.enterContext(patch("core.extensions.time", return_value=1797971400))
+        browser = "2026-12-22T20:30:00Z"
+        future = "2026-12-22T20:30:30Z"
+        self.sidecar.write_text(json.dumps(dict(version=1, browser_seen_at=browser,
+                                                connection_checked_at=future)), encoding="utf-8")
+        self.assertTrue(self.status()["credentials"])
+        self.assertNotIn("credentialsConnection", self.status())
+        for record in (b'{"version":1', b" " * 1025, b'{"version":true}', b'["unexpected"]'):
+            self.sidecar.write_bytes(record)
+            self.assertFalse(self.status()["credentials"])
+            self.assertNotIn("credentialsConnection", self.status())
+        clock.return_value += 30
+        self.sidecar.write_text(json.dumps(dict(version=1, connection_checked_at=browser)), encoding="utf-8")
+        self.assertFalse(self.status()["credentials"])
+        self.assertNotIn("credentialsConnection", self.status())

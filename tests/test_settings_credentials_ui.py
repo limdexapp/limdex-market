@@ -55,29 +55,78 @@ class CredentialSettingsTests(unittest.TestCase):
         expect(rolimons).to_have_value("fictional-verification")
         expect(page.locator("#settingsSave")).to_be_enabled()
 
-    def test_saved_placeholders_stay_masked_when_their_eyes_are_clicked(self):
+    def test_saved_values_are_field_scoped_and_kept_out_of_drafts_and_requests(self):
         page = self.page
+        page.clock.install()
         fixture = deepcopy(fixtures._DEFAULTS)
-        fixture["poster"]["routility_manual_session"] = "fixture=market-saved-private"
-        fixture["adurite"]["cookies"] = {"fixture": "market-other-saved-private"}
+        session_value = "fixture=market-saved-private"
+        adurite_value = "market-other-saved-private"
+        fixture["poster"]["routility_manual_session"] = session_value
+        fixture["adurite"]["cookies"] = {"fixture": adurite_value}
         masked = _masked_config(fixture)
+        page.evaluate("""values => {
+          window.revealedFields = [];
+          window.pywebview = {api: {reveal_saved_setting(field) {
+            window.revealedFields.push(field);
+            return Promise.resolve({value:values[field]});
+          }}};
+        }""", {"s_routility_manual_session": session_value, "s_cookies": adurite_value})
         page.route("**/api/config?full=1", lambda route: route.fulfill(json=masked))
         page.evaluate("loadCfg()")
         page.evaluate("openSettings()")
         requests = []
         page.on("request", lambda req: requests.append(req))
         page.locator("#roliCreds > summary").click()
-        page.get_by_role("button", name="Show RoUtility session cookies").click()
-        expect(page.locator("#s_routility_manual_session")).to_have_attribute("type", "password")
-        expect(page.locator("#s_routility_manual_session")).to_have_value("•" * 8)
-        expect(page.locator("#settingsSecretStatus")).to_contain_text("Saved values stay masked.")
+        eye = page.get_by_role("button", name="Show RoUtility session cookies")
+        field = page.locator("#s_routility_manual_session")
+        revealed = page.locator("#s_routility_manual_session-saved")
+        expect(field).to_have_value("•" * 8)
+        self.assertEqual(page.evaluate("window.revealedFields"), [])
+        eye.press("Space")
+        expect(revealed).to_have_value(session_value)
+        expect(revealed).to_have_attribute("readonly", "")
+        expect(eye).to_be_focused()
+        expect(field).to_have_value("•" * 8)
+        expect(page.locator("#settingsSave")).to_be_disabled()
+        self.assertNotIn(session_value, page.evaluate("saveFingerprint('settings')"))
+        eye.press("Space")
+        expect(revealed).to_have_count(0)
+        expect(field).to_have_attribute("type", "password")
+
+        eye.press("Space")
         page.locator("#tab-settings").get_by_text("Adurite", exact=True).click()
-        eye = page.get_by_role("button", name="Show Adurite cookies")
-        eye.click()
-        expect(eye).to_have_attribute("aria-pressed", "false")
-        expect(page.locator("#s_cookies")).to_have_css("-webkit-text-security", "disc")
+        adurite_eye = page.get_by_role("button", name="Show Adurite cookies")
+        adurite_eye.click()
+        expect(revealed).to_have_count(0)
+        expect(page.locator("#s_cookies-saved")).to_have_value(adurite_value)
+        page.clock.fast_forward(15_001)
+        expect(page.locator("#s_cookies-saved")).to_have_count(0)
+        expect(adurite_eye).to_have_attribute("aria-pressed", "false")
         expect(page.locator("#s_cookies")).to_have_value("•" * 8)
-        self.assertNotIn("/api/config", [urlsplit(req.url).path for req in requests])
+        eye.click()
+        page.evaluate("window.dispatchEvent(new Event('blur'))")
+        expect(revealed).to_have_count(0)
+        eye.click()
+        page.keyboard.press("Escape")
+        expect(revealed).to_have_count(0)
+        self.assertFalse(any(secret in (req.post_data or "")
+                             for req in requests for secret in (session_value, adurite_value)))
+
+    def test_a_pending_reveal_is_discarded_when_settings_close(self):
+        page = self.page
+        page.evaluate("""() => {
+          window.pywebview = {api: {reveal_saved_setting() {
+            return new Promise(resolve => { window.completeReveal = resolve; });
+          }}};
+          openSettings();
+        }""")
+        page.locator("#roliCreds > summary").click()
+        eye = page.get_by_role("button", name="Show Roblox session")
+        eye.click()
+        expect(eye).to_have_attribute("aria-busy", "true")
+        page.keyboard.press("Escape")
+        page.evaluate("window.completeReveal({value:'late-fixture'})")
+        expect(page.locator("#s_roblox_cookie-saved")).to_have_count(0)
 
     def test_window_blur_and_backdrop_remask_without_logging_draft(self):
         page = self.page

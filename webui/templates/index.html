@@ -56,6 +56,7 @@
   .secret-eye{align-self:flex-end;min-width:36px;min-height:36px;padding:6px}
   .secret-eye svg{width:20px;height:20px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:2}
   .secret-eye[aria-pressed="true"]{color:var(--accent)}
+  .field [hidden]{display:none}
   .secret-multiline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;flex:1;min-width:0;align-items:start}
   .secret-multiline textarea{width:100%;box-sizing:border-box}
   .secret-multiline .secret-eye{position:static;align-self:start}
@@ -1227,13 +1228,16 @@ try{
         </div>
       </article>
       <article class="extension-row" id="marketExtension-credentials">
-        <div><strong>Credential Sync</strong><p class="hint">Optional extension for managing Market sign-in settings.</p></div>
+        <div><strong>Credential Sync</strong><p class="hint">Use your Chrome sign-ins in Market.</p></div>
         <span class="extension-status" data-extension="credentials" role="status" aria-label="Credential Sync connection">Checking&hellip;</span>
-        <button class="btn" type="button" aria-label="Set up Credential Sync" aria-expanded="false" aria-controls="credentialsSetup" onclick="toggleExtensionSetup(this)">Manage</button>
+        <button class="btn" type="button" aria-label="Credential Sync setup and status" aria-expanded="false" aria-controls="credentialsSetup" onclick="toggleExtensionSetup(this)">Manage</button>
         <div class="extension-setup" id="credentialsSetup" hidden>
-          <p class="hint">A browser signal indicates detection. Manage existing connections in the installed extension.</p>
+          <p class="hint" id="credentialsConnectionHelp">Open Chrome with Credential Sync enabled.</p>
+          <p class="hint" id="credentialsLastSync" hidden></p>
           <div class="market-extension-links">
-            <a href="https://limdex.app/extensions#credential-sync" target="_blank" rel="noopener noreferrer">Extension information</a>
+            <a id="credentialsExtensionLink" href="https://limdex.app/extensions#credential-sync" target="_blank" rel="noopener noreferrer">Get extension</a>
+            <a href="https://limdex.app/docs-credential-sync#credential-sync-guide" target="_blank" rel="noopener noreferrer" onclick="reMaskSettings()">Watch guide</a>
+            <a href="https://limdex.app/docs-credential-sync#credential-sync-repair" target="_blank" rel="noopener noreferrer">Repair installation</a>
           </div>
         </div>
       </article>
@@ -1269,7 +1273,12 @@ try{
       <summary>Credentials</summary>
       <div class="market-context" data-market-context="credentials">
         <button class="btn" id="marketCredentialsAction" type="button" onclick="openExtensions('credentials')">Set up Credential Sync</button>
-        <div class="market-first-use" hidden><span>Check whether the optional Credential Sync extension is detected.</span><button class="btn btn-ghost" type="button" onclick="dismissMarketHint('credentials')" aria-label="Dismiss Credential Sync tip">Dismiss</button></div>
+        <a href="https://limdex.app/docs-credential-sync#credential-sync-guide" target="_blank" rel="noopener noreferrer" onclick="reMaskSettings()">Watch guide</a>
+        <div class="market-first-use" hidden><span>Use your Chrome sign-ins for Roblox, Rolimons, RoUtility and Adurite in Market.</span><button class="btn btn-ghost" type="button" onclick="dismissMarketHint('credentials')" aria-label="Dismiss Credential Sync tip">Dismiss</button></div>
+      </div>
+      <div class="field"><label for="s_roblox_cookie">Roblox session</label>
+        <input type="password" id="s_roblox_cookie" data-reveal-only readonly autocomplete="off">
+        <button type="button" class="btn secret-eye" data-secret-for="s_roblox_cookie" onclick="toggleSecret('s_roblox_cookie',this)" aria-label="Show Roblox session" aria-controls="s_roblox_cookie" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
       <div class="field"><label for="s_discord_token">Discord User Token</label>
         <input type="password" id="s_discord_token" placeholder="paste your account token…" spellcheck="false" autocomplete="off">
@@ -1287,6 +1296,10 @@ try{
           </div>
           <span class="hint" id="routilitySessionHint">Clear this field and save to use Credential Sync.</span>
         </div>
+      </div>
+      <div class="field"><label for="s_routility_synced_session">RoUtility synced session</label>
+        <input type="password" id="s_routility_synced_session" data-reveal-only readonly autocomplete="off">
+        <button type="button" class="btn secret-eye" data-secret-for="s_routility_synced_session" onclick="toggleSecret('s_routility_synced_session',this)" aria-label="Show RoUtility synced session" aria-controls="s_routility_synced_session" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
       <details id="forgetCredentials" hidden>
         <summary>Clear saved credentials on save</summary>
@@ -1426,19 +1439,78 @@ try{
 "use strict";
 const $ = id => document.getElementById(id);
 const secretTimers = new Map();
+const secretMask = "\u2022".repeat(8);
+let savedSecret = null;
+function hideSavedSetting(){
+  if(!savedSecret) return;
+  const {field, button, display, timer} = savedSecret;
+  savedSecret = null;
+  clearTimeout(timer);
+  if(display){
+    const hadFocus = document.activeElement === display;
+    display.value = "";
+    display.remove();
+    field.hidden = false;
+    if(hadFocus) button.focus({preventScroll:true});
+  }
+  button.removeAttribute("aria-busy");
+  button.setAttribute("aria-pressed", "false");
+  button.setAttribute("aria-controls", field.id);
+}
 function reMaskSettings(){
+  hideSavedSetting();
   document.querySelectorAll('#tab-settings [data-secret-for][aria-pressed="true"]').forEach(button =>
     toggleSecret(button.dataset.secretFor, button, false));
   $("settingsSecretStatus").textContent = "";
 }
+async function showSavedSetting(field, button){
+  const status = $("settingsSecretStatus");
+  const api = window.pywebview?.api;
+  if(!api?.reveal_saved_setting){
+    status.textContent = "Open Market on Windows to show saved credentials.";
+    return;
+  }
+  const reveal = {field, button, timer:setTimeout(hideSavedSetting, 15000)};
+  savedSecret = reveal;
+  button.setAttribute("aria-busy", "true");
+  let reply;
+  try { reply = await api.reveal_saved_setting(field.id); }
+  catch { /* Keep native errors out of UI messages and logs. */ }
+  if(savedSecret !== reveal) return;
+  if(typeof reply?.value !== "string" || !reply.value){
+    hideSavedSetting();
+    status.textContent = reply?.empty ? "No value is saved for this field." : "Could not read this saved value.";
+    return;
+  }
+  const display = field.cloneNode(false);
+  reveal.display = display;
+  display.id += "-saved";
+  display.dataset.revealOnly = "";
+  display.readOnly = true;
+  display.setAttribute("aria-label", "Saved " + field.labels[0].textContent);
+  if(display.tagName === "INPUT") display.type = "text";
+  else display.classList.remove("secret");
+  display.value = reply.value;
+  if(field.hasAttribute("data-reveal-only")) field.value = secretMask;
+  field.hidden = true;
+  field.after(display);
+  button.removeAttribute("aria-busy");
+  button.setAttribute("aria-pressed", "true");
+  button.setAttribute("aria-controls", display.id);
+}
 function toggleSecret(id, button, reveal = button.getAttribute("aria-pressed") !== "true"){
   const field = $(id);
-  if(reveal && button.closest("#tab-settings")){
-    reMaskSettings();
-    if(field.value === "••••••••"){
-      $("settingsSecretStatus").textContent = "Saved values stay masked. You can show a new value before saving.";
+  if(button.closest("#tab-settings")){
+    if(savedSecret?.button === button){
+      hideSavedSetting();
       return;
     }
+    if(reveal && (field.value === secretMask || field.hasAttribute("data-reveal-only"))){
+      reMaskSettings();
+      void showSavedSetting(field, button);
+      return;
+    }
+    if(reveal) reMaskSettings();
   }
   if(field.tagName === "INPUT") field.type = reveal ? "text" : "password";
   else field.classList.toggle("secret", !reveal);
@@ -1448,6 +1520,11 @@ function toggleSecret(id, button, reveal = button.getAttribute("aria-pressed") !
   if(reveal) secretTimers.set(id, setTimeout(()=>toggleSecret(id, button, false), 15000));
 }
 window.addEventListener("blur", reMaskSettings);
+window.addEventListener("pagehide", reMaskSettings);
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) reMaskSettings(); });
+for(const group of $("tab-settings").querySelectorAll(".setgroup")){
+  group.addEventListener("toggle", ()=>{ if(!group.open && savedSecret && group.contains(savedSecret.field)) hideSavedSetting(); });
+}
 for(const field of $("tab-settings").querySelectorAll("textarea.secret")){
   for(const action of ["copy", "cut"]){
     field.addEventListener(action, event=>{
@@ -2009,6 +2086,7 @@ async function loadCfg(){
   $("s_ui_mode").checked = !!S.ui_mode;
   uiMode = !!S.ui_mode;
   $("s_roli_verification").value = P.roli_verification || "";
+  $("s_roblox_cookie").value = P.roblox_cookie || "";
   $("s_routility_manual_session").value = P.routility_manual_session || "";
   $("s_cookies").value = Object.keys(A.cookies || {}).length ? "••••••••" : "";
   renderForgetFields();
@@ -2325,7 +2403,7 @@ function extraLimitConfig(){
   return {max_side_ratio: extra + 100, max_side_ratio_enabled: $("t_extra_enabled").checked};
 }
 function saveFields(section){
-  return section === "settings" ? [...document.querySelectorAll('#tab-settings :is(input,select,textarea):not(.discord-connect *,#blackSearch)')]
+  return section === "settings" ? [...document.querySelectorAll('#tab-settings :is(input,select,textarea):not(.discord-connect *,#blackSearch,[data-reveal-only])')]
     : [$("t_extra_value"), $("t_extra_enabled")];
 }
 function saveFieldValue(el){
@@ -6036,6 +6114,7 @@ let extensionHighlightTimer;
 function openExtensions(name){
   if(!$("settingsOverlay").classList.contains("open")) openSettings();
   reMaskSettings();
+  pollExtensions();
   $("extensionsGroup").open = true;
   const card = $("marketExtension-" + name);
   if(!card){ $("extensionsGroup").querySelector("summary").focus(); return; }

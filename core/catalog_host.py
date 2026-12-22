@@ -111,6 +111,58 @@ def validate(filters):
             raise ValueError("Invalid setting")
 
 
+def shared_record(name):
+    local = os.environ.get("LOCALAPPDATA")
+    if not local:
+        return None
+    path = Path(local) / "Limdex" / "Catalog" / name
+    try:
+        with path.open("rb") as source:
+            data = source.read(LIMIT + 1)
+        return json.loads(data.decode("utf-8")) if len(data) <= LIMIT else None
+    except (OSError, ValueError, RecursionError):
+        return None
+
+
+def shared_export():
+    """Read the last successful Catalog Setup export without creating app data."""
+    try:
+        snapshot = shared_record("export.json")
+        if not isinstance(snapshot, dict) or set(snapshot) != {"ids", "saved_at", "filters", "revision"}:
+            return None
+        ids = snapshot["ids"]
+        saved = snapshot["saved_at"]
+        revision = snapshot["revision"]
+        if (not isinstance(ids, list) or not 1 <= len(ids) <= 50000 or not all(map(valid_id, ids))
+                or len(set(ids)) != len(ids) or type(saved) is not int or not 0 < saved < 253402300800
+                or not isinstance(revision, str) or not re.fullmatch(r"[a-f0-9]{32}", revision)):
+            return None
+        validate(snapshot["filters"])
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        return None
+    return snapshot
+
+
+def latest_export(settings):
+    return shared_export() or settings.get("adurite", {}).get("pending_app_export")
+
+
+def shared_connection():
+    check = shared_record("connection.json")
+    if not isinstance(check, dict):
+        return False
+    when = check.get("checked_at")
+    return type(check.get("protocol")) is int and check["protocol"] == 1 and type(when) is int and 0 <= time.time() - when < 135
+
+
+def latest_failure(revision):
+    attempt = shared_record("attempt.json")
+    if (isinstance(attempt, dict) and "revision" in attempt and attempt["revision"] == revision
+            and attempt.get("code") in ("INVALID_EXPORT", "SAVE_FAILED")):
+        return attempt["code"]
+    return None
+
+
 def stage(selection):
     from core import config
     with config.config_edit() as settings:

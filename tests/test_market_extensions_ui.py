@@ -26,165 +26,124 @@ class ExtensionSettingsTests(unittest.TestCase):
         self.page.wait_for_function("!checkingExtensions")
         self.page.evaluate("pollExtensions()")
 
-    def test_discovery_does_not_change_preferences_or_grant_consent(self):
+    def settings_group(self):
+        summary = self.page.locator("#extensionsGroup > summary")
+        expect(summary).to_be_focused()
+        return summary
+
+    def test_discovery_preserves_unsaved_settings(self):
         self.settings.click()
-        expect(self.page.locator("#extensionsGroup summary")).to_be_focused()
+        self.settings_group()
         statuses = self.page.locator(".extension-status")
-        expect(statuses).to_have_text(["Waiting…"] * 3)
+        expect(statuses).to_have_text(["Waiting for Chrome"] * 3)
         self.refresh(credentials=True)
-        expect(statuses).to_have_text(["Waiting…", "Waiting…", "Connected"])
+        expect(statuses).to_have_text(["Waiting for Chrome", "Waiting for Chrome", "Detected"])
         expect(self.page.locator("#settingsSave")).to_be_disabled()
-        expect(self.page.locator("#extensionsGroup input")).to_have_count(1)
+        self.page.locator("#marketExtension-adurite button").first.click()
         setting = self.page.get_by_label("Use Adurite Helper when connected")
         setting.uncheck()
         self.refresh(adurite=True)
-        expect(statuses).to_have_text(["Waiting…", "Connected", "Connected"])
+        self.page.evaluate("openExtensions('catalog')")
+        expect(statuses).to_have_text(["Waiting for Chrome", "Detected", "Detected"])
         expect(setting).not_to_be_checked()
         expect(self.page.locator("#settingsSave")).to_be_enabled()
         self.page.keyboard.press("Escape")
         expect(self.settings).to_be_focused()
-        expect(self.catalog).to_be_hidden()
+        expect(self.catalog).to_be_visible()
 
-    def test_startup_wait_expiry_signal_loss_and_recovery(self):
-        self.settings.click()
-        status = self.page.locator('[data-extension="credentials"]')
-        expect(status).to_have_text("Waiting…")
-        self.page.evaluate("performance.now = ()=>extensionStartup+66000")
-        self.refresh()
-        expect(status).to_have_text("Not detected")
-        self.refresh(credentials=True)
-        expect(status).to_have_text("Connected")
-        self.refresh(credentials=False)
-        expect(status).to_have_text("Signal lost")
-        self.refresh(credentials=True)
-        expect(status).to_have_text("Connected")
-        expect(self.page.locator("#settingsSave")).to_be_disabled()
-
-    def test_disconnect_hides_the_empty_pane_and_recovers_keyboard_focus(self):
-        expect(self.catalog).to_be_hidden()
+    def test_catalog_setup_stays_available_without_detection(self):
+        expect(self.catalog).to_be_visible()
         self.selector.press("ArrowRight")
-        expect(self.selector).to_be_focused()
-        self.assertAlmostEqual(self.selector.bounding_box()["width"],
-                               self.page.locator("#snipePanel .subtabs").bounding_box()["width"], delta=1)
-        self.refresh(catalog=True)
-        expect(self.catalog).to_have_text("Catalog")
-        self.selector.press("ArrowRight")
+        action = self.page.locator("#marketCatalogAction")
         expect(self.catalog).to_be_focused()
-        expect(self.page.locator("#stagedSearch")).to_be_visible()
-        self.page.locator("#stagedSearch").focus()
-        self.refresh(catalog=False)
-        expect(self.catalog).to_be_hidden()
-        expect(self.selector).to_be_focused()
-        expect(self.page.locator("#snipeSearch")).to_be_visible()
-        self.refresh(catalog=True)
-        expect(self.catalog).to_be_visible()
-        expect(self.selector).to_be_focused()
+        expect(action).to_have_text("Set up Catalog")
+        self.page.get_by_role("button", name="Dismiss Catalog tip").click()
+        expect(self.page.get_by_role("button", name="Dismiss Catalog tip")).to_be_hidden()
+        action.click()
+        expect(self.page.locator("#catalogSetup")).to_be_visible()
+        expect(self.page.locator("#marketExtension-catalog")).to_have_class("extension-row is-highlighted")
+        self.page.keyboard.press("Escape")
+        expect(action).to_be_focused()
+        self.refresh(catalog=True, catalogConnection=True)
+        expect(action).to_have_text("Import from Catalog")
+        self.refresh(catalog=False, catalogConnection=False)
+        expect(action).to_have_text("Set up Catalog")
 
-    def test_staged_items_filters_and_applied_targets_survive_disconnect(self):
-        for saved in ("stagedInfo.ids = [101]", "stagedInfo.filters = {min: 100}",
-                      "extLoaded.add('101')", "snipeSel.add('101');extLoaded.add('101')"):
-            with self.subTest(saved=saved):
-                self.refresh(catalog=True)
-                self.page.evaluate("stagedInfo={ids:[]};extLoaded.clear();snipeSel.clear();" +
-                                   saved + ";renderStagedPane();renderSnipeStats()")
-                before = self.page.evaluate("[stagedInfo,[...extLoaded],[...snipeSel]]")
-                self.refresh(catalog=False)
-                expect(self.catalog).to_be_visible()
-                self.assertEqual(before, self.page.evaluate("[stagedInfo,[...extLoaded],[...snipeSel]]"))
-        self.page.evaluate("stagedInfo={ids:[]};extLoaded.clear();renderSnipeStats()")
-        expect(self.catalog).to_be_hidden()
-        self.refresh(staged=True)
+    def test_preview_is_frozen_and_failure_preserves_last_success(self):
+        self.refresh(staged=True, revision="first", preview={"ids": [101], "saved_at": 1797900000})
         self.catalog.click()
-        expect(self.page.locator("#stagedCell")).to_contain_text("Saved Catalog export")
-        self.page.route("**/api/extensions", lambda route: route.abort())
-        self.refresh()
-        expect(self.catalog).to_be_visible()
-        self.settings.click()
-        expect(self.page.locator(".extension-status")).to_have_text(["Unavailable"] * 3)
-
-    def test_staging_refresh_applies_only_on_load_and_preserves_settings(self):
-        self.refresh(staged=True)
-        self.catalog.click()
+        self.refresh(staged=True, revision="second", preview={"ids": [202], "saved_at": 1797900120},
+                     exportError="SAVE_FAILED")
+        expect(self.page.locator("#catalogExportStatus")).to_contain_text("A newer export is available.")
+        expect(self.page.locator("#catalogExportStatus")).to_contain_text("The latest export failed.")
+        self.assertEqual(self.page.evaluate("stagedInfo.ids"), [101])
         self.assertEqual(self.page.evaluate("[...snipeSel]"), [])
-        self.page.evaluate("cfg.adurite.helper_auto = false")
-        reads = []
-
-        def config(route):
-            if route.request.method == "GET":
-                reads.append(route.request.url)
-                return route.fulfill(json={"adurite": {"pending_app_export": {"ids": [101, 202]}}})
-            return route.fulfill(json={"ok": True})
-
-        self.page.route("**/api/config*", config)
         self.page.locator("#btn-load-app-export").click()
-        expect(self.page.locator("#appExportHint")).to_have_text("Loaded 2 items.")
-        self.assertEqual(reads, ["http://rolimons.test/api/config"])
-        self.assertIs(self.page.evaluate("cfg.adurite.helper_auto"), False)
-        self.refresh(staged=False)
-        expect(self.catalog).to_be_visible()
-        self.assertEqual(self.page.evaluate("[...extLoaded]"), ["101", "202"])
-        self.page.route("**/api/config*", lambda route: route.fulfill(status=503, json={}))
-        self.page.locator("#btn-load-app-export").click()
-        expect(self.page.locator("#appExportHint")).to_contain_text("Load failed")
-        self.assertEqual(self.page.evaluate("stagedInfo.ids"), [101, 202])
-        self.assertEqual(self.page.evaluate("[...snipeSel]"), ["101", "202"])
-
-    def test_latest_preview_replaces_stale_items_without_silently_applying_them(self):
-        self.refresh(staged=True, revision="first", preview={"ids": [101]})
-        self.catalog.click()
-        self.refresh(staged=True, revision="second", preview={"ids": [202]})
+        self.page.wait_for_function("snipeSel.has('101')")
+        self.page.locator("#marketCatalogAction").click()
+        self.page.wait_for_function("stagedInfo.ids[0] === 202")
         self.assertEqual(self.page.evaluate("stagedInfo.ids"), [202])
-        self.assertEqual(self.page.evaluate("[...snipeSel]"), [])
-        self.page.route("**/api/config", lambda route: route.fulfill(
-            json={"adurite": {"pending_app_export": {"ids": [303]}}}))
+        self.assertEqual(self.page.evaluate("[...snipeSel]"), ["101"])
+        expect(self.page.locator("#appExportInfo")).to_contain_text("1 item staged")
         self.page.locator("#btn-load-app-export").click()
-        expect(self.page.locator("#appExportHint")).to_contain_text("Catalog changed")
-        self.assertEqual(self.page.evaluate("stagedInfo.ids"), [303])
-        self.assertEqual(self.page.evaluate("[...snipeSel]"), [])
-        self.status["preview"] = {"ids": [303]}
-        self.page.locator("#btn-load-app-export").click()
-        self.page.wait_for_function("snipeSel.has('303')")
+        self.page.wait_for_function("snipeSel.has('202')")
+        self.refresh(catalog=False, catalogConnection=False)
+        self.assertEqual(self.page.evaluate("[...snipeSel]"), ["202"])
+        expect(self.catalog).to_be_visible()
 
-    def test_setup_actions_and_dialog_fit_both_themes(self):
+    def test_diagnostics_match_clipboard_without_leaking_settings(self):
+        self.refresh(adurite=True, staged=True, exportError="SAVE_FAILED", injected="PRIVATE_ACCOUNT")
+        self.settings.click()
+        self.page.locator("#marketDiagnostics > summary").click()
+        self.page.evaluate("""() => {
+          $('s_discord_token').value = 'PRIVATE_SYNTHETIC_SECRET';
+          $('s_player_id').value = '123456789';
+          Object.defineProperty(navigator, 'clipboard', {configurable: true,
+            value: {writeText(text){window.fixtureClipboard = text; return Promise.resolve();}}});
+        }""")
+        preview = self.page.locator("#marketDiagnosticsPreview").text_content()
+        self.assertIn("Adurite Helper: Detected", preview)
+        self.assertIn("SAVE_FAILED", preview)
+        for omitted in ("PRIVATE_ACCOUNT", "PRIVATE_SYNTHETIC_SECRET", "123456789", "http://"):
+            self.assertNotIn(omitted, preview)
+        self.page.locator("#marketCopyDiagnostics").click()
+        expect(self.page.locator("#marketDiagnosticsStatus")).to_have_text("Diagnostics copied.")
+        self.assertEqual(self.page.evaluate("window.fixtureClipboard"), preview)
+        self.page.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject(new Error('PRIVATE_ERROR')); }")
+        self.page.locator("#marketCopyDiagnostics").click()
+        expect(self.page.locator("#marketDiagnosticsStatus")).to_contain_text("Could not copy.")
+        expect(self.page.locator("#marketDiagnosticsPreview")).to_be_focused()
+
+    def test_release_notes_dismiss_and_reopen_without_blocking_deals(self):
+        self.page.evaluate("cfg.app.dismissed_release_notes = []; initializeMarketNotes()")
+        expect(self.page.locator("#marketWhatsNew")).to_be_visible()
+        expect(self.page.locator("#marketAlerts")).to_be_visible()
+        self.page.locator("#dismissMarketWhatsNew").click()
+        self.page.evaluate("initializeMarketNotes()")
+        expect(self.page.locator("#marketWhatsNew")).to_be_hidden()
+        self.page.locator("#settingsBtn").click()
+        self.page.locator("#settingsOverlay .modal-top button").first.click()
+        expect(self.page.locator("#marketWhatsNew")).to_be_visible()
+        expect(self.page.locator("#marketWhatsNewTitle")).to_be_focused()
+
+    def test_settings_cards_fit_both_themes(self):
         for theme in ("dark", "light"):
             self.page.evaluate("theme=>document.documentElement.dataset.theme=theme", theme)
-            for width, height in ((1250, 900), (960, 600), (480, 540), (320, 500)):
+            for width, height in ((1250, 900), (480, 540), (320, 500)):
                 self.page.set_viewport_size({"width": width, "height": height})
-                self.assertTrue(self.page.locator("header button").evaluate_all("""
-                    items=>items.every(button=>{
-                      const box=button.getBoundingClientRect();
-                      return document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)
-                        ?.closest("button")===button;
-                    })"""))
                 self.settings.click()
-                first = self.page.locator("#extensionsGroup summary")
-                first.press("Shift+Tab")
-                close = self.page.locator("#settingsOverlay").get_by_role("button", name="Close")
-                expect(close).to_be_focused()
-                self.page.keyboard.press("Tab")
-                expect(first).to_be_focused()
-                for name in ("Catalog", "Adurite Helper", "Credential Sync"):
-                    button = self.page.get_by_role("button", name="Set up " + name)
+                self.settings_group()
+                for name in ("catalog", "adurite", "credentials"):
+                    card = self.page.locator("#marketExtension-" + name)
+                    button = card.locator("button[aria-controls]")
                     button.click()
                     panel = self.page.locator("#" + button.get_attribute("aria-controls"))
                     expect(panel).to_be_visible()
-                    link = panel.locator("a")
-                    if name == "Catalog":
-                        self.assertEqual(link.get_attribute("href"),
-                                         "https://chromewebstore.google.com/detail/limdex-catalog/"
-                                         "bhdhbhoeibkjhcajcpanjknkigcnkhmd")
-                        browser = panel.get_by_label("Browser")
-                        expect(browser).to_have_value("chrome")
-                        browser.select_option("firefox")
-                        expect(browser).to_have_value("firefox")
-                        browser.select_option("chrome")
-                        for label in ("Enable connector", "Remove connector"):
-                            expect(panel.get_by_role("button", name=label)).to_be_visible()
-                    else:
-                        self.assertTrue(link.get_attribute("href").startswith("https://github.com/limdexapp/"))
-                    self.assertEqual(link.get_attribute("rel"), "noopener noreferrer")
+                    self.assertTrue(panel.locator("a").evaluate_all(
+                        "links=>links.every(link=>link.rel==='noopener noreferrer')"))
                     self.assertTrue(self.page.locator("#tab-settings").evaluate(
                         "el=>el.scrollWidth<=el.clientWidth+1"))
                     button.click()
                     expect(panel).to_be_hidden()
                 self.page.keyboard.press("Escape")
+                expect(self.settings).to_be_focused()

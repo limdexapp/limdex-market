@@ -1,6 +1,6 @@
 # Limdex Adurite Helper
 
-Use Market 0.2.2 or later for automatic detection with Helper 1.1.1.
+Use Market 0.2.2 or later for automatic detection with Helper 1.1.2.
 
 This optional Chrome extension finds the item and price from a new **Adurite Deals** alert. Market works without it. New alerts use ordinary links when the helper is disconnected.
 
@@ -9,14 +9,14 @@ This optional Chrome extension finds the item and price from a new **Adurite Dea
 1. Check the item and price before acting on any alert. Listings can change while the page loads.
 2. Keep a verified Limdex Market checkout or extract the verified helper ZIP to a permanent folder. To build the ZIP from source, run `python tools/package_adurite_helper.py` in the checkout and look for `build/adurite-helper.zip`.
 3. Open `chrome://extensions`, enable **Developer mode**, select **Load unpacked** and choose the folder containing this helper’s `manifest.json`.
-4. Keep Chrome open. In Market, select the puzzle piece beside Settings. Allow about a minute for **Adurite Helper** to show **Connected**. **Use Adurite Helper when connected** starts on.
+4. Keep Chrome open. In Market, select the puzzle piece beside Settings. Allow about a minute for **Adurite Helper** to show **Detected**. **Use Adurite Helper when connected** starts on.
 5. Open **View on Adurite** from a new alert in that Chrome profile. Older alerts keep their original links.
 
 ## Check a match
 
 The helper fills an empty item search once. Open the highlighted item yourself. If a single listing matches the price and any supplied listing ID, the helper highlights it. Always check the item, seller, price and payment details on Adurite. You choose the listing, account and any purchase.
 
-If the item sells, prices change, multiple listings match or the page hides an identifier, compare listings manually. **Dismiss** removes the highlight. The lookup stops after 30 seconds. A changed page layout can prevent matching.
+If the item sells, prices change, multiple listings match or the page hides an identifier, compare listings manually. **Dismiss** removes the highlight. While the Dismiss button has focus, you can also press Escape. The lookup stops after 30 seconds. A changed page layout can prevent matching.
 
 ## Access and removal
 

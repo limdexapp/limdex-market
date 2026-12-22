@@ -25,11 +25,13 @@ class StagedDetailsUiTests(unittest.TestCase):
                   const stagedInfo={ids:[101,202],saved_at:1700000000,
                     filters:{rcf_drop_enabled:"true"}};
                 """ + functions + """
-                  $("appExportInfo").textContent=stagedStatText();renderStagedFilters();
+                  delete document.documentElement.dataset.booting; renderStagedFilters();
                 """)
-                self.assertFalse(page.locator("#appExportInfo").is_visible())
-                self.assertFalse(page.locator("#stagedDetails").is_visible())
+                self.assertTrue(page.locator("#appExportInfo").is_visible())
+                self.assertIn("2 items staged", page.locator("#appExportInfo").text_content())
+                self.assertIn("Saved", page.locator("#appExportInfo").text_content())
                 self.assertFalse(page.locator("#stagedTabCount").is_visible())
-                self.assertFalse(page.get_by_text("Export details",exact=True).is_visible())
+                page.get_by_text("Export details", exact=True).click()
+                self.assertIn("drop detection", page.locator("#stagedFiltersInfo").text_content())
             finally:
                 browser.close()

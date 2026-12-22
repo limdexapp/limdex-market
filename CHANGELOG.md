@@ -1,5 +1,11 @@
 # Limdex Market releases
 
+## 0.2.6
+
+- Review a shared Catalog export in Adurite Deals. A newer export remains separate from the preview you are reviewing until you choose Import from Catalog again.
+- Open extension settings from Deals or Credentials and copy a limited set of connection checks for troubleshooting.
+- See release notes after updating and reopen them from Settings.
+
 ## 0.2.5
 
 - Add an optional Firefox connector for Limdex Catalog 1.4 on Windows. Enable and remove it independently of Chrome. Both browsers send selections for manual review.

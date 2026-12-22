@@ -323,6 +323,9 @@ def _load_or_seed(path, force):
     # Same upgrade pass as the on-disk path: script-seeded values (a legacy
     # user id, say) feed the same defaults a resave would produce.
     cfg = _upgrade_loaded(cfg)
+    from core.updates import VERSION
+    # A fresh install uses first-use guidance. Future versions can show release notes.
+    cfg["app"]["dismissed_release_notes"] = [VERSION]
     secure_settings.write(path, cfg)
     for w in warnings:
         print(f"[config] {w}")
@@ -350,6 +353,8 @@ def _upgrade_loaded(cfg):
     out["poster"] = poster
     app = dict(out.get("app") or {})
     out["app"] = app
+    versions = app.get("dismissed_release_notes")
+    app["dismissed_release_notes"] = [v for v in versions if isinstance(v, str)] if isinstance(versions, list) else []
     # No webhook->app migration: per-service webhook_url is the real setting.
     if not app.get("discord_user_id"):
         for sec in ("trade_alerts", "adurite"):

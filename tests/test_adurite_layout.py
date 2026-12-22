@@ -130,7 +130,7 @@ class DealsLayoutTests(unittest.TestCase):
         page = self.page
         catalog = page.locator('[data-subtab="extension"]')
         selector = page.locator('[data-subtab="selector"]')
-        expect(catalog).to_be_hidden()
+        expect(catalog).to_be_visible()
         status = dict(catalog=True, credentials=False, adurite=False, staged=True,
                       revision="first", preview={"ids": [101, 202]})
         page.route("**/api/extensions", lambda route: route.fulfill(json=status))
@@ -158,6 +158,8 @@ class DealsLayoutTests(unittest.TestCase):
         page.wait_for_function("!checkingExtensions")
         page.evaluate("pollExtensions()")
         catalog.click()
+        page.locator("#marketCatalogAction").click()
+        page.wait_for_function("stagedInfo.ids.length === 21")
         self.assertTrue(page.locator("#stagedCell").evaluate("el=>el.scrollHeight>el.clientHeight"))
 
     def test_manual_precision_survives_reload_without_rounding_up(self):

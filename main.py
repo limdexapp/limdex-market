@@ -207,12 +207,62 @@ def _update_busy():
     return any(service.is_running() for service in tuple(registry.values()))
 
 
+_MARKET_URL = "http://127.0.0.1:5100/"
+_REVEAL_FIELDS = {
+    "s_roblox_cookie": ("poster", "roblox_cookie"),
+    "s_roli_verification": ("poster", "roli_verification"),
+    "s_routility_manual_session": ("poster", "routility_manual_session"),
+    "s_routility_synced_session": None,
+    "s_cookies": ("adurite", "cookies"),
+    "s_bot_token": ("app", "bot_token"),
+    "s_discord_token": ("discord_sender", "token"),
+}
+
+
 class WindowApi:
-    """Bridge for the custom title bar (the window is frameless)."""
+    """Bridge for the desktop Market window."""
 
     def __init__(self):
         self._window = None
         self._maximized = False
+
+    def reveal_saved_setting(self, field):
+        """Return a single current user's field to the local desktop window."""
+        if not isinstance(field, str) or field not in _REVEAL_FIELDS or self._window is None:
+            return {}
+        if not self._is_market_page():
+            return {}
+        from core import config, secure_settings, state
+        keys = _REVEAL_FIELDS[field]
+        session = keys is None
+        path = state.store_path("routility-session.json") if session else config.config_path()
+        try:
+            with secure_settings.edit(path):
+                document = secure_settings.read(path, session=session)
+        except FileNotFoundError:
+            return {"empty": True}
+        except (ValueError, OSError):
+            return {}
+        if not self._is_market_page():
+            return {}
+        if session:
+            value = document
+        else:
+            section, key = keys
+            values = document.get(section, {})
+            value = values.get(key) if isinstance(values, dict) else None
+        if not value:
+            return {"empty": True}
+        if session or field == "s_cookies":
+            if isinstance(value, dict) and all(isinstance(item, str) for item in value.values()):
+                return {"value": json.dumps(value, indent=2)}
+        elif isinstance(value, str):
+            return {"value": value}
+        return {}
+
+    def _is_market_page(self):
+        location = str(self._window.get_current_url())
+        return location.split("#", 1)[0].split("?", 1)[0] == _MARKET_URL
 
     def configure_catalog(self, enabled, browser="chrome"):
         """An explicit native confirmation protects this desktop-only operation."""
@@ -689,7 +739,7 @@ def main():
     try:
         import webview
         api = WindowApi()
-        window = webview.create_window("Limdex Market", f"http://127.0.0.1:{port}",
+        window = webview.create_window("Limdex Market", _MARKET_URL,
                                        width=1280, height=860, resizable=True,
                                        frameless=True, easy_drag=False, min_size=(960, 600),
                                        shadow=False, background_color="#1a1a1c", js_api=api)

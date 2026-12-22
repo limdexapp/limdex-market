@@ -44,6 +44,16 @@ class ProfileSafety(unittest.TestCase):
         settings.write_bytes(b'{"app":{"theme":"light"}}')
         self.assertEqual(config.ensure_ready()["app"]["theme"], "dark")
 
+    def test_fresh_import_keeps_credential_status_with_the_original_connection(self):
+        (self.source / "config.json").write_bytes(b'{"app":{"theme":"dark"}}')
+        status = "config.json.credential-sync-status.json"
+        (self.source / status).write_bytes(b'{"version":1}')
+        (self.source / (status + ".lock")).touch()
+        config.ensure_ready()
+        self.assertTrue((self.source / status).exists())
+        self.assertFalse((self.dest / status).exists())
+        self.assertFalse((self.dest / (status + ".lock")).exists())
+
     def test_unreadable_optional_session_does_not_block_source_import(self):
         (self.source / "config.json").write_bytes(b'{"app":{"theme":"dark"}}')
         jar = self.source / "routility-session.json"

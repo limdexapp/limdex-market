@@ -57,6 +57,41 @@ class TestConfigMasking(unittest.TestCase):
         self.assertEqual(cfg["app"]["bot_token"], "fake-replacement")
         self.assertNotIn(b"fake-replacement", Path(core_config.config_path()).read_bytes())
 
+    def test_native_reveal_is_scoped_to_the_market_window_and_protected_field(self):
+        from core import secure_settings
+        from main import WindowApi
+
+        config_path = Path(core_config.config_path())
+        session_path = Path(self._tmp) / "routility-session.json"
+        secure_settings.write(session_path, {"fictional": "fixture-routility"}, session=True)
+        api = WindowApi()
+        self.assertEqual(api.reveal_saved_setting("s_cookies"), {})
+        api._window = mock.Mock()
+        for url in ("https://example.test/", "http://127.0.0.1:5100/api/config", "http://localhost:5100/"):
+            api._window.get_current_url.return_value = url
+            self.assertEqual(api.reveal_saved_setting("s_cookies"), {})
+        api._window.get_current_url.return_value = "http://127.0.0.1:5100/?blankfix=1"
+        before = (config_path.read_bytes(), session_path.read_bytes())
+        self.assertNotIn(COOKIE.encode(), before[0])
+        self.assertNotIn(b"fixture-routility", before[1])
+        with mock.patch("core.debug.event") as event, mock.patch("core.debug.dlog") as dlog:
+            self.assertEqual(api.reveal_saved_setting("s_roblox_cookie"), {"value": COOKIE})
+            self.assertEqual(api.reveal_saved_setting("s_roli_verification"), {"value": JWT})
+            self.assertEqual(api.reveal_saved_setting("s_routility_manual_session"), {"empty": True})
+            self.assertEqual(json.loads(api.reveal_saved_setting("s_routility_synced_session")["value"]),
+                             {"fictional": "fixture-routility"})
+            self.assertEqual(json.loads(api.reveal_saved_setting("s_cookies")["value"]),
+                             {"session": "SECRET-SESSION"})
+            for invalid in ([], "app.webhook_url", "poster", "config.json"):
+                self.assertEqual(api.reveal_saved_setting(invalid), {})
+            self.assertEqual(self.app.post("/api/config/reveal").status_code, 404)
+            response = self.app.get("/api/config?full=1")
+            self.assertEqual(response.get_json()["poster"]["roblox_cookie"], srv.MASK)
+            for protected in (COOKIE, JWT, HOOK, "SECRET-SESSION", "fixture-routility"):
+                self.assertNotIn(protected.encode(), response.data)
+                self.assertNotIn(protected, str(event.call_args_list) + str(dlog.call_args_list))
+        self.assertEqual((config_path.read_bytes(), session_path.read_bytes()), before)
+
     def test_extra_limit_off_preserves_percentage(self):
         self.assertEqual(self._post({'trade_alerts': {'max_side_ratio': 150, 'max_side_ratio_enabled': False}}).status_code, 200)
         saved = core_config.ensure_ready()['trade_alerts']

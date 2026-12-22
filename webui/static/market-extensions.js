@@ -21,11 +21,11 @@ function dismissMarketHint(name){
 function drawMarketExtensionActions(){
   const catalogUsable = catalogConnected || catalogStaged || !!latestCatalogPreview || !!stagedInfo.ids?.length;
   const helperDetected = marketExtensionStates.adurite === "Detected";
-  const credentialsDetected = marketExtensionStates.credentials === "Detected";
-  const ready = {catalog:catalogUsable, adurite:helperDetected, credentials:credentialsDetected};
+  const credentialsReady = marketExtensionStates.credentials === "Ready";
+  const ready = {catalog:catalogUsable, adurite:helperDetected, credentials:credentialsReady};
   $("marketCatalogAction").textContent = catalogUsable ? "Import from Catalog" : "Set up Catalog";
   $("marketHelperAction").textContent = helperDetected ? "Manage helper links" : "Get Adurite Helper";
-  $("marketCredentialsAction").textContent = credentialsDetected ? "Manage sync" : "Set up Credential Sync";
+  $("marketCredentialsAction").textContent = credentialsReady ? "Manage sync" : "Set up Credential Sync";
   for(const group of document.querySelectorAll("[data-market-context]")){
     const name = group.dataset.marketContext;
     group.querySelector(".market-first-use").hidden = ready[name] || dismissedMarketHints.has(name) || marketHintDismissed(name);
@@ -45,6 +45,7 @@ function drawMarketExtensionActions(){
 function marketExtensionLabel(name, status){
   if(!status) return "Check unavailable";
   if(name === "catalog" && status.catalogConnection === true) return "Ready";
+  if(name === "credentials" && status.credentials === true && status.credentialsConnection === true) return "Ready";
   if(status[name] === true) return "Detected";
   return "Waiting for Chrome";
 }
@@ -76,6 +77,29 @@ function drawMarketExtensionStatus(status){
     lastExport.textContent = lastExport.hidden ? "" : "Last successful export " + new Date(saved * 1000).toLocaleString();
   }
   if(status) marketExportError = ["INVALID_EXPORT", "SAVE_FAILED"].includes(status.exportError) ? status.exportError : null;
+  const credentials = marketExtensionStates.credentials;
+  const help = {
+    "Ready": "Open Credential Sync in Chrome to manage your services.",
+    "Detected": "Open Credential Sync in Chrome and select Check connection. If Market is missing, review its location in Limdex Setup.",
+    "Waiting for Chrome": "Open the Chrome profile where Credential Sync is enabled. If detection still fails, check the installation.",
+    "Check unavailable": "Reopen Extensions to retry the status check."
+  }[credentials];
+  if($("credentialsConnectionHelp").textContent !== help) $("credentialsConnectionHelp").textContent = help;
+  $("credentialsExtensionLink").textContent = status?.credentials === true ? "Check for updates" : "Get extension";
+  if(status){
+    const services = {roblox:"Roblox", rolimons:"Rolimons", routility:"RoUtility", adurite:"Adurite"};
+    let latest, service;
+    for(const [provider, label] of Object.entries(services)){
+      const saved = status.credentialLastSync?.[provider];
+      if(Number.isInteger(saved) && saved > (latest ?? 0) && saved < 253402300800){
+        latest = saved;
+        service = label;
+      }
+    }
+    const lastSync = $("credentialsLastSync");
+    lastSync.hidden = latest === undefined;
+    lastSync.textContent = lastSync.hidden ? "" : "Last successful sync to Market " + new Date(latest * 1000).toLocaleString() + " (" + service + ")";
+  }
   if(marketExportError) diagnostics.push("Catalog export: " + marketExportError);
   marketDiagnosticsText = diagnostics.join("\n");
   if($("marketDiagnosticsPreview").textContent !== marketDiagnosticsText){

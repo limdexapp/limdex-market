@@ -2,7 +2,7 @@
 import os
 import sys
 
-from core import secure_settings
+from core import extensions, secure_settings
 
 
 def root_dir():
@@ -62,6 +62,9 @@ def migrate_from_source():
         def copy_folder(folder, target):
             # iterdir propagates permission failures instead of skipping files.
             for item in folder.iterdir():
+                if item.name.lower() in {"config.json" + extensions.CREDENTIAL_STATUS_SUFFIX,
+                                         "config.json" + extensions.CREDENTIAL_STATUS_SUFFIX + ".lock"}:
+                    continue
                 if item.is_symlink() or item.is_junction():
                     raise OSError("Cannot import linked profile files.")
                 if item == src / ".migrated-from-source-2":

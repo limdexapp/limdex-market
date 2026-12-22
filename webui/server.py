@@ -226,6 +226,7 @@ def create_app(*, resume_services=()):
             return "", 403
         staged = catalog_host.latest_export(core_config.ensure_ready())
         status = {name: extensions.connected(name) for name in extensions.NAMES}
+        status.update(extensions.credential_status(core_config.config_path()))
         if catalog_host.registered():
             status["catalogReady"] = True
         if catalog_host.registered("firefox"):

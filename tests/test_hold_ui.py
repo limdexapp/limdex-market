@@ -17,7 +17,8 @@ class HoldSettingsUI(unittest.TestCase):
 
     def test_eye_buttons_cover_existing_secret_fields(self):
         html = HTML.read_text(encoding="utf-8")
-        for field in ("s_bot_token", "s_discord_token", "s_roli_verification", "s_cookies", "dcToken"):
+        for field in ("s_bot_token", "s_discord_token", "s_roli_verification",
+                      "s_routility_manual_session", "s_cookies", "dcToken"):
             self.assertIn('data-secret-for="' + field + '"', html)
 
     @unittest.skipUnless(shutil.which("node"), "Node required for inline JS behaviour")
@@ -31,7 +32,7 @@ let hidden = true;
 const field = {type:'password', tagName:'INPUT', value:'test-secret',
  classList:{toggle:(cls, on)=>{hidden=on;}}};
 const attrs = {'aria-pressed':'false'};
-const button = {getAttribute:k=>attrs[k], setAttribute:(k,v)=>attrs[k]=v};
+const button = {getAttribute:k=>attrs[k], setAttribute:(k,v)=>attrs[k]=v, closest:()=>null};
 const $ = id=>field;
 const secretTimers = new Map();
 let pending = null;

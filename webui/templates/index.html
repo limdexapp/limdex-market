@@ -59,6 +59,10 @@
   .secret-multiline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;flex:1;min-width:0;align-items:start}
   .secret-multiline textarea{width:100%;box-sizing:border-box}
   .secret-multiline .secret-eye{position:static;align-self:start}
+  .secret-entry{display:grid;gap:4px;flex:1;min-width:0}
+  .secret-input{display:flex;min-width:0;align-items:center;gap:8px}
+  .secret-input input{flex:1;min-width:0}
+  .secret-input .secret-eye{align-self:center}
   .extra-toggle{display:inline-flex;align-items:center;gap:10px;min-height:38px;cursor:default}
   .extra-limit{display:inline-grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:10px;max-width:100%}
   .extra-limit input[type="number"]{width:82px}
@@ -1256,7 +1260,7 @@ try{
         <div class="field"><label for="s_discord_user_id">Discord user ID</label><input type="text" id="s_discord_user_id" inputmode="numeric"></div>
       </details>
       <div class="field"><label for="s_bot_token">Bot token</label><input type="password" id="s_bot_token" placeholder="Discord bot token" spellcheck="false" autocomplete="off">
-        <button type="button" class="btn secret-eye" data-secret-for="s_bot_token" onclick="toggleSecret('s_bot_token',this)" aria-label="Show Discord bot token" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <button type="button" class="btn secret-eye" data-secret-for="s_bot_token" onclick="toggleSecret('s_bot_token',this)" aria-label="Show Discord bot token" aria-controls="s_bot_token" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <div class="field"><label for="s_poster_channel_id">Ad Poster channel ID</label><input type="text" id="s_poster_channel_id" inputmode="numeric"></div>
       <div class="field"><label for="s_ta_channel_id">Trade Alerts channel ID</label><input type="text" id="s_ta_channel_id" inputmode="numeric"></div>
       <div class="field"><label for="s_adurite_channel_id">Adurite channel ID</label><input type="text" id="s_adurite_channel_id" inputmode="numeric"></div>
@@ -1269,15 +1273,20 @@ try{
       </div>
       <div class="field"><label for="s_discord_token">Discord User Token</label>
         <input type="password" id="s_discord_token" placeholder="paste your account token…" spellcheck="false" autocomplete="off">
-        <button type="button" class="btn secret-eye" data-secret-for="s_discord_token" onclick="toggleSecret('s_discord_token',this)" aria-label="Show Discord user token" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <button type="button" class="btn secret-eye" data-secret-for="s_discord_token" onclick="toggleSecret('s_discord_token',this)" aria-label="Show Discord user token" aria-controls="s_discord_token" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <div class="field"><label for="s_roli_verification">_RoliVerification (JWT)</label>
         <div class="secret-multiline"><textarea id="s_roli_verification" class="secret" spellcheck="false" autocomplete="off" style="min-height:70px"></textarea>
-        <button type="button" class="btn secret-eye" data-secret-for="s_roli_verification" onclick="toggleSecret('s_roli_verification',this)" aria-label="Show Rolimons verification" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button type="button" class="btn secret-eye" data-secret-for="s_roli_verification" onclick="toggleSecret('s_roli_verification',this)" aria-label="Show Rolimons verification" aria-controls="s_roli_verification" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div><span class="hint" id="roliExpiry"></span>
       </div>
       <div class="field"><label for="s_routility_manual_session">RoUtility session cookies (optional)</label>
-        <input type="password" id="s_routility_manual_session" placeholder="name=value; name=value" maxlength="16384" spellcheck="false" autocomplete="off" aria-describedby="routilitySessionHint">
-        <span class="hint" id="routilitySessionHint">Clear this field and save to use Credential Sync.</span>
+        <div class="secret-entry">
+          <div class="secret-input">
+            <input type="password" id="s_routility_manual_session" placeholder="name=value; name=value" maxlength="16384" spellcheck="false" autocomplete="off" aria-describedby="routilitySessionHint">
+            <button type="button" class="btn secret-eye" data-secret-for="s_routility_manual_session" onclick="toggleSecret('s_routility_manual_session',this)" aria-label="Show RoUtility session cookies" aria-controls="s_routility_manual_session" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+          </div>
+          <span class="hint" id="routilitySessionHint">Clear this field and save to use Credential Sync.</span>
+        </div>
       </div>
       <details id="forgetCredentials" hidden>
         <summary>Clear saved credentials on save</summary>
@@ -1309,7 +1318,7 @@ try{
     <details class="setgroup">
       <summary>Adurite</summary>
       <div class="field"><label for="s_cookies">Cookies (JSON)</label><div class="secret-multiline"><textarea id="s_cookies" class="secret" spellcheck="false" autocomplete="off" style="min-height:110px"></textarea>
-        <button type="button" class="btn secret-eye" data-secret-for="s_cookies" onclick="toggleSecret('s_cookies',this)" aria-label="Show cookies" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <button type="button" class="btn secret-eye" data-secret-for="s_cookies" onclick="toggleSecret('s_cookies',this)" aria-label="Show Adurite cookies" aria-controls="s_cookies" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       </div><div class="field black-field"><label for="blackSearch">Blacklist</label>
         <input id="s_blacklist_ids" type="hidden">
         <input id="blackSearch" type="text" autocomplete="off" spellcheck="false" placeholder="Search catalog"
@@ -1319,10 +1328,11 @@ try{
       </div>
     </details>
       </div>
+    <div class="hint" id="settingsSecretStatus" role="status"></div>
     <div class="row settings-actions">
       <button class="btn btn-ghost" onclick="closeSettings()">Close</button>
       <span class="hint" id="settingsSaved"></span>
-      <button class="btn btn-primary" id="settingsSave" onclick="saveCfg('settings')" disabled>Save changes</button>
+      <button class="btn btn-primary" id="settingsSave" onclick="reMaskSettings();saveCfg('settings')" disabled>Save changes</button>
     </div>
     </div>
   </div>
@@ -1418,19 +1428,32 @@ const $ = id => document.getElementById(id);
 const secretTimers = new Map();
 function reMaskSettings(){
   document.querySelectorAll('#tab-settings [data-secret-for][aria-pressed="true"]').forEach(button =>
-    toggleSecret(button.dataset.secretFor, button));
+    toggleSecret(button.dataset.secretFor, button, false));
+  $("settingsSecretStatus").textContent = "";
 }
-function toggleSecret(id, button){
+function toggleSecret(id, button, reveal = button.getAttribute("aria-pressed") !== "true"){
   const field = $(id);
-  const reveal = button.getAttribute("aria-pressed") !== "true";
+  if(reveal && button.closest("#tab-settings")){
+    reMaskSettings();
+    if(field.value === "••••••••"){
+      $("settingsSecretStatus").textContent = "Saved values stay masked. You can show a new value before saving.";
+      return;
+    }
+  }
   if(field.tagName === "INPUT") field.type = reveal ? "text" : "password";
   else field.classList.toggle("secret", !reveal);
   button.setAttribute("aria-pressed", String(reveal));
-  const label = button.getAttribute("aria-label") || "Show secret";
-  button.setAttribute("aria-label", label.replace(/^(Show|Hide)/, reveal ? "Hide" : "Show"));
   clearTimeout(secretTimers.get(id));
   secretTimers.delete(id);
-  if(reveal) secretTimers.set(id, setTimeout(()=>toggleSecret(id, button), 15000));
+  if(reveal) secretTimers.set(id, setTimeout(()=>toggleSecret(id, button, false), 15000));
+}
+window.addEventListener("blur", reMaskSettings);
+for(const field of $("tab-settings").querySelectorAll("textarea.secret")){
+  for(const action of ["copy", "cut"]){
+    field.addEventListener(action, event=>{
+      if(field.classList.contains("secret")) event.preventDefault();
+    });
+  }
 }
 const holdIcon = '<img class="hold-art" src="/static/item-badges/hold.png" alt="">';
 // Lucide controls (ISC); item rarity uses the verified Routility gem artwork.
@@ -6026,6 +6049,7 @@ function openExtensions(name){
   extensionHighlightTimer = setTimeout(()=>card.classList.remove("is-highlighted"), 2400);
 }
 function openSettings(){
+  reMaskSettings();
   window.DiscordNotifications?.mount($("discordSettings"));
   settingsReturnFocus = document.activeElement;
   $("roliCreds").open = false;

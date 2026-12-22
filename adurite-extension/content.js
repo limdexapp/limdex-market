@@ -12,10 +12,16 @@
         !hash.startsWith("#limdex=1&") || /%(?![0-9a-f]{2})/i.test(hash)) return;
     const entries = new URLSearchParams(hash.slice(1));
     const allowed = ["limdex", "id", "kind", "cents", "name", "listing"];
-    for (const key of entries.keys()) {
-      if (!allowed.includes(key) || entries.getAll(key).length !== 1) return;
-    }
-    const { id, kind, cents, name, listing } = Object.fromEntries(entries);
+    let invalid = false;
+    entries.forEach((_, key) => {
+      if (!allowed.includes(key) || entries.getAll(key).length !== 1) invalid = true;
+    });
+    if (invalid) return;
+    const id = entries.get("id");
+    const kind = entries.get("kind");
+    const cents = entries.get("cents");
+    const name = entries.get("name");
+    const listing = entries.get("listing") ?? undefined;
     if (!/^[1-9]\d{0,19}$/.test(id) || !["asset", "bundle"].includes(kind) ||
         !/^[1-9]\d{0,11}$/.test(cents) || !name || name.trim() !== name ||
         [...name].length > 120 || /[\p{Cc}\p{Bidi_Control}\uFFFD]/u.test(name) ||

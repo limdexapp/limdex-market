@@ -166,12 +166,11 @@ class ThumbnailStabilityTests(unittest.TestCase):
 
     def test_adurite_helper_opt_out_requires_an_explicit_save(self):
         page = self.page
-        page.evaluate("openSettings()")
-        page.locator("#extensionsGroup > summary").click()
+        page.locator("#extensionsBtn").click()
         page.locator("#marketExtension-adurite button[aria-controls]").click()
         setting = page.get_by_label("Use Adurite Helper when connected")
         self.assertTrue(setting.is_checked())
-        save = page.locator("#settingsSave")
+        save = page.locator("#saveHelper")
         self.assertTrue(save.is_disabled())
         setting.uncheck()
         self.assertTrue(save.is_enabled())

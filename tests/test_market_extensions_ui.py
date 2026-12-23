@@ -27,9 +27,9 @@ class ExtensionSettingsTests(unittest.TestCase):
         self.page.evaluate("pollExtensions()")
 
     def settings_group(self):
-        summary = self.page.locator("#extensionsGroup > summary")
-        expect(summary).to_be_focused()
-        return summary
+        expect(self.page.locator("#extensionsTitle")).to_be_focused()
+        expect(self.page.locator("#settingsOverlay")).to_be_hidden()
+        expect(self.page.locator("#extensionsDialog")).to_be_visible()
 
     def test_discovery_preserves_unsaved_settings(self):
         self.settings.click()
@@ -38,7 +38,7 @@ class ExtensionSettingsTests(unittest.TestCase):
         expect(statuses).to_have_text(["Waiting for Chrome"] * 3)
         self.refresh(credentials=True)
         expect(statuses).to_have_text(["Waiting for Chrome", "Waiting for Chrome", "Detected"])
-        expect(self.page.locator("#settingsSave")).to_be_disabled()
+        expect(self.page.locator("#saveHelper")).to_be_disabled()
         self.page.locator("#marketExtension-adurite button").first.click()
         setting = self.page.get_by_label("Use Adurite Helper when connected")
         setting.uncheck()
@@ -46,7 +46,7 @@ class ExtensionSettingsTests(unittest.TestCase):
         self.page.evaluate("openExtensions('catalog')")
         expect(statuses).to_have_text(["Waiting for Chrome", "Detected", "Detected"])
         expect(setting).not_to_be_checked()
-        expect(self.page.locator("#settingsSave")).to_be_enabled()
+        expect(self.page.locator("#saveHelper")).to_be_enabled()
         self.page.keyboard.press("Escape")
         expect(self.settings).to_be_focused()
         expect(self.catalog).to_be_visible()
@@ -109,7 +109,7 @@ class ExtensionSettingsTests(unittest.TestCase):
         expect(action).to_have_text("Manage sync")
         expect(card.locator("#credentialsLastSync")).to_be_hidden()
         self.refresh(credentialLastSync={"rolimons": 1797971340})
-        expect(card.locator("#credentialsLastSync")).to_contain_text("Last successful sync to Market")
+        expect(card.locator("#credentialsLastSync")).to_contain_text("Last sync")
         self.refresh(credentials=False, credentialsConnection=False)
         expect(state).to_have_text("Waiting for Chrome")
         expect(card.locator("#credentialsLastSync")).to_contain_text("(Rolimons)")
@@ -162,7 +162,10 @@ class ExtensionSettingsTests(unittest.TestCase):
 
     def test_release_notes_dismiss_and_reopen_without_blocking_deals(self):
         self.page.evaluate("cfg.app.dismissed_release_notes = []; initializeMarketNotes()")
-        expect(self.page.locator("#marketWhatsNew")).to_be_visible()
+        notes = self.page.locator("#marketWhatsNew")
+        expect(notes).to_be_visible()
+        self.assertEqual(notes.evaluate("el => getComputedStyle(el).position"), "fixed")
+        self.assertLessEqual(notes.bounding_box()["width"], 385)
         expect(self.page.locator("#marketAlerts")).to_be_visible()
         self.page.locator("#dismissMarketWhatsNew").click()
         self.page.evaluate("initializeMarketNotes()")
@@ -171,6 +174,12 @@ class ExtensionSettingsTests(unittest.TestCase):
         self.page.locator("#settingsOverlay .modal-top button").first.click()
         expect(self.page.locator("#marketWhatsNew")).to_be_visible()
         expect(self.page.locator("#marketWhatsNewTitle")).to_be_focused()
+        expect(self.page.locator("#settingsOverlay")).to_be_visible()
+        notes.get_by_text("Check extension connections").click()
+        expect(self.page.locator("#extensionsDialog")).to_be_visible()
+        self.page.keyboard.press("Escape")
+        expect(self.page.locator("#settingsOverlay")).to_be_visible()
+        expect(self.page.locator("[data-open-release]")).to_be_focused()
 
     def test_update_links_are_distinct_and_sample_opens_the_guide(self):
         self.settings.click()
@@ -179,8 +188,7 @@ class ExtensionSettingsTests(unittest.TestCase):
             card.locator("button[aria-controls]").click()
             targets = card.locator("a").evaluate_all("links => links.map(link => link.href)")
             self.assertEqual(len(set(targets)), len(targets))
-        self.page.locator(".market-helper-sample summary").click()
-        sample = self.page.get_by_role("link", name="Watch the sample alert")
+        sample = self.page.get_by_role("link", name="Watch sample alert")
         expect(sample).to_have_attribute("href", "https://limdex.app/docs-adurite#adurite-helper-guide")
 
     def test_settings_cards_fit_both_themes(self):
@@ -198,7 +206,7 @@ class ExtensionSettingsTests(unittest.TestCase):
                     expect(panel).to_be_visible()
                     self.assertTrue(panel.locator("a").evaluate_all(
                         "links=>links.every(link=>link.rel==='noopener noreferrer')"))
-                    self.assertTrue(self.page.locator("#tab-settings").evaluate(
+                    self.assertTrue(self.page.locator("#extensionsDialog").evaluate(
                         "el=>el.scrollWidth<=el.clientWidth+1"))
                     button.click()
                     expect(panel).to_be_hidden()

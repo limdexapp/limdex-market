@@ -61,7 +61,7 @@ Select the puzzle piece beside Settings or open **Settings > Extensions**. **Det
 
 - **Catalog** shares exported results with Market and Trades through the optional **Catalog Setup** connector. In Catalog, choose **Export to Limdex**. In **Adurite Deals > Catalog**, select **Import from Catalog**, review the items and export time, and choose **Load staged items**. The export stays available for another import. If a new export arrives while you review, choose **Import from Catalog** again to see it. Use **Older Market-only connector** for editions with **Send to Market**. [Catalog help](https://limdex.app/docs-catalog)
 - **Adurite Helper** highlights the item and price from a new alert in Chrome. Open **Manage helper links** in Deals to check its status, see a sample alert or turn helper links off. Review purchases on Adurite. [Adurite Helper guide](https://limdex.app/docs-adurite#adurite-helper-guide)
-- **Credential Sync** has a detection card in Settings. Manage existing connections from the installed extension. Windows protects saved credentials for your Windows account.
+- **Credential Sync** shows **Ready** after a recent check confirms the local connection. The card shows the last successful sync to Market separately. Use the Chrome extension to manage individual services. [Credential Sync guide](https://limdex.app/docs-credential-sync#credential-sync-guide)
 
 ## Build and test from source
 

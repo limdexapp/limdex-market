@@ -4,9 +4,72 @@ let latestCatalogPreview = null;
 let catalogPreviewFrozen = false;
 let marketExtensionStates = {};
 let marketExportError = null;
+let hiddenMarketPreview = null;
+
+function dismissMarketCatalog(){
+  SetupPrompt.dismiss("market-catalog");
+  const selector = document.querySelector('[data-subtab="selector"]');
+  selector.click();
+  selector.focus();
+  drawMarketExtensionActions();
+}
+
+function toggleExportInfo(){
+  const info = $("exportMetadata");
+  info.hidden = !info.hidden;
+  $("stagedDetails").setAttribute("aria-expanded", String(!info.hidden));
+}
+
+function restoreCatalogPreview(){
+  const preview = latestCatalogPreview || hiddenMarketPreview;
+  if(!preview) return;
+  hiddenMarketPreview = null;
+  catalogPreviewFrozen = true;
+  updateStagedPreview(preview);
+  ($("btn-load-app-export").hidden ? $("btn-run-export-filters") : $("btn-load-app-export")).focus();
+}
+
+// Clearing a preview never deletes the shared export or manual targets.
+async function clearMarketCatalog(){
+  if(extLoaded.size){
+    await clearDealsExtension();
+    if(extLoaded.size) return;
+  }
+  if(stagedInfo.ids?.length || Object.keys(stagedInfo.filters || {}).length){
+    hiddenMarketPreview = stagedInfo;
+    catalogPreviewFrozen = false;
+    $("stagedSearch").value = "";
+    updateStagedPreview({ids:[], saved_at:null});
+    $("reviewCatalog").focus();
+  }
+}
+
+function importMarketBlacklist(){
+  reMaskSettings();
+  CatalogReview.open({
+    title:"Adurite \u00b7 Blacklist", label:"Blacklist",
+    selectedIds:blacklistPicker.ids,
+    namesFor:ids=>blacklistPicker.namesFor(ids),
+    replaceIds:ids=>blacklistPicker.replaceIds(ids),
+    async read(){
+      await pollExtensions();
+      const source = latestCatalogPreview || hiddenMarketPreview || stagedInfo;
+      return {snapshot:{...source, revision:previewRevision}, error:marketExportError};
+    }
+  });
+}
 
 function drawMarketExtensionActions(){
-  $("catalogSetupAction").hidden = !!stagedInfo.ids?.length || catalogConnected || catalogStaged;
+  const hasItems = !!stagedInfo.ids?.length;
+  const hasFilters = !!Object.keys(stagedInfo.filters || {}).length;
+  const available = hasItems || hasFilters || catalogConnected || !!hiddenMarketPreview || !!extLoaded.size;
+  const tab = document.querySelector('[data-subtab="extension"]');
+  tab.hidden = !available && SetupPrompt.dismissed("market-catalog");
+  if(tab.hidden && tab.classList.contains("on")) document.querySelector('[data-subtab="selector"]').click();
+  $("catalogPrompt").hidden = available || tab.hidden;
+  $("reviewCatalog").hidden = !hiddenMarketPreview;
+  $("btn-load-app-export").hidden = !!hiddenMarketPreview || !(hasItems || catalogConnected && !hasFilters);
+  $("blackImport").hidden = !(hasItems || hiddenMarketPreview?.ids?.length || latestCatalogPreview?.ids?.length || catalogConnected);
   const state = $("catalogExportStatus");
   const newerExport = catalogPreviewFrozen && latestCatalogPreview && latestCatalogPreview !== stagedInfo;
   const droppedExport = catalogPreviewFrozen && !latestCatalogPreview && !catalogStaged && !!stagedInfo.ids?.length;
@@ -41,6 +104,12 @@ function drawMarketExtensionStatus(status){
     : status?.catalogReady || status?.catalogFirefoxReady
       ? "Export from Catalog to test the older connector."
       : "Open Catalog to connect. If that fails, run Catalog Setup.";
+  for(const key of ["catalog","adurite"]){
+    const links = $(key+"Setup").querySelector(".extension-links");
+    const known = status?.[key] === true || key === "catalog" && (catalogConnected || catalogStaged);
+    links.querySelector('a[href*="extensions#"]').hidden = known;
+    links.querySelector('a[href*="downloads#"]').hidden = !known;
+  }
   const lastExport = $("catalogLastExport");
   if(status){
     const saved = status.lastExportAt;
@@ -49,6 +118,10 @@ function drawMarketExtensionStatus(status){
   }
   if(status) marketExportError = ["INVALID_EXPORT", "SAVE_FAILED"].includes(status.exportError) ? status.exportError : null;
   const credentials = marketExtensionStates.credentials;
+  SetupPrompt.update($("marketCredentialsAction").parentElement, "market-sync", credentials === "Ready",
+    "Set up Credential Sync", "Manage sync", $("roliCreds").querySelector("summary"));
+  SetupPrompt.update($("helperPrompt"), "market-helper", status?.adurite === true,
+    "Get Adurite Helper", "Manage helper links", $("dealsStart").disabled ? $("dealsStop") : $("dealsStart"));
   const help = {
     "Ready": "Manage sync in Chrome.",
     "Detected": "Check the connection in Chrome. If Market is missing, run Setup.",
@@ -104,8 +177,9 @@ async function catalogContextAction(){
 function openMarketCatalog(){
   showTab("deals", document.querySelector('[data-tab="deals"]'));
   const tab = document.querySelector('[data-subtab="extension"]');
+  if(tab.hidden) return openExtensions("catalog");
   if(!tab.classList.contains("on")) showSubTab("tab-deals", "extension", tab);
-  $("btn-load-app-export").focus();
+  document.querySelector(".staged-actions button:not([hidden]):not([hidden] *)")?.focus();
 }
 
 function initializeMarketNotes(){

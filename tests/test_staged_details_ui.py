@@ -27,11 +27,12 @@ class StagedDetailsUiTests(unittest.TestCase):
                 """ + functions + """
                   delete document.documentElement.dataset.booting; renderStagedFilters();
                 """)
-                self.assertTrue(page.locator("#appExportInfo").is_visible())
+                self.assertFalse(page.locator("#appExportInfo").is_visible())
                 self.assertIn("2 items staged", page.locator("#appExportInfo").text_content())
                 self.assertFalse(page.locator("#stagedTime").is_visible())
                 self.assertFalse(page.locator("#stagedTabCount").is_visible())
-                page.get_by_text("Export details", exact=True).click()
+                page.add_script_tag(path=str(Path(__file__).resolve().parents[1] / "webui/static/market-extensions.js"))
+                page.get_by_role("button", name="Export information").click()
                 self.assertTrue(page.locator("#stagedTime").is_visible())
                 self.assertIn("Saved", page.locator("#stagedTime").text_content())
                 self.assertIn("drop detection", page.locator("#stagedFiltersInfo").text_content())

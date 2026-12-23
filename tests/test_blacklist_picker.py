@@ -152,3 +152,22 @@ class BlacklistPickerTests(unittest.TestCase):
         self.assertLessEqual(rect["y"] + rect["height"], self.search.bounding_box()["y"])
         self.rows.first.click()
         expect(self.save).to_be_enabled()
+
+    def test_catalog_import_is_a_draft_and_keeps_existing_ids(self):
+        p = self.page
+        self.group.click()
+        expect(p.locator("#blackImport")).to_be_hidden()
+        p.route("**/api/extensions",lambda r:r.fulfill(json={"staged":True,"revision":"abc",
+            "preview":{"ids":[303,101]+list(range(1000,1500)),"saved_at":1800000000}}))
+        p.wait_for_function("!checkingExtensions")
+        p.evaluate("pollExtensions()")
+        p.locator("#blackImport").click()
+        expect(p.locator("#catalogImportItems li")).to_have_count(40)
+        p.locator("#catalogSearch").fill("1499")
+        expect(p.locator("#catalogImportItems li")).to_have_count(1)
+        p.locator("#catalogImportAdd").click()
+        self.assertEqual(self.posts,[])
+        self.assertEqual(p.evaluate("blacklistPicker.ids()"),[303,404,101]+list(range(1000,1500)))
+        self.save.click()
+        expect(self.save).to_be_disabled()
+        self.assertEqual(self.posts[-1]["adurite"]["blacklist_ids"],[303,404,101]+list(range(1000,1500)))

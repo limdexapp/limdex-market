@@ -739,9 +739,16 @@
   }
   #snipePanel .staged-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0}
   #snipePanel .staged-actions [hidden],#stagedCell[hidden]{display:none}
-  #snipePanel .staged-actions:has(+ #stagedSearchRow[hidden]){justify-content:center;padding:10px 0}
+  #snipePanel .staged-actions:has(~ #stagedSearchRow[hidden]){justify-content:center;padding:10px 0}
   #stagedSearchRow:not([hidden]){margin-top:12px}
-  #stagedDetails{margin-bottom:10px}
+  #stagedSearchRow input{min-width:100px}
+  #stagedPages{max-width:100%;flex:0 1 auto}
+  #stagedPages[hidden]{display:none}
+  #exportMetadata{padding:10px 12px;background:var(--panel);border-radius:7px;margin-top:8px;font-size:13px}
+  #exportMetadata[hidden],#stagedDetails[hidden],#snipePanel [role=tab][hidden]{display:none}
+  .black-search-row{display:flex;align-items:center;gap:8px}
+  .black-search-row input{flex:1;min-width:0}
+  .black-search-row button{flex:none}
   #appExportHint{color:var(--muted)}
   #extensionsDialog details{background:transparent;padding:0;border:0;margin:12px 0 0}
   #extensionsDialog summary{font:inherit;color:var(--muted);cursor:pointer}
@@ -750,9 +757,6 @@
   #extensionsDialog .market-legacy-connector :is(button,select){margin:3px 0;max-width:100%}
   #extensionsDialog .check input{width:16px;height:16px;accent-color:var(--action-primary)}
   #helperSave{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
-  #appExportInfo{display:inline-block;margin:0 14px 10px 0;color:var(--text)}
-  #stagedDetails:not([hidden]){display:inline-block;vertical-align:top}
-  #appExportInfo[hidden]{display:none}
   #catalogExportStatus{margin:4px 0 8px}
   @media(max-width:680px){ #settingsOverlay .modal{padding:14px}}
 
@@ -1026,21 +1030,27 @@ try{
       </div>
       <div class="subtab" data-subpane="extension">
         <p class="hint" id="catalogExportStatus" role="status" hidden></p>
-        <div class="statline" id="appExportInfo" hidden></div>
-        <details id="stagedDetails" hidden>
-          <summary>Export details</summary>
-          <div class="statline" id="stagedTime"></div>
-          <div class="statline" id="stagedFiltersInfo" style="display:none"></div>
-        </details>
         <span class="hint" id="exportSkipped" role="status" aria-live="polite"></span>
         <div class="row staged-actions">
-          <button class="btn btn-primary catalog-import" id="btn-load-app-export" type="button" onclick="importCatalogItems()"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Import from Catalog</button>
+          <button class="btn btn-primary catalog-import" id="btn-load-app-export" hidden type="button" onclick="importCatalogItems()"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Import from Catalog</button>
           <button class="btn" id="marketCatalogAction" type="button" onclick="catalogContextAction()" hidden>Review latest</button>
-          <button class="quiet-action" id="catalogSetupAction" type="button" onclick="openExtensions('catalog')" aria-haspopup="dialog">Set up Catalog</button>
+          <div class="setup-actions" id="catalogPrompt" hidden>
+            <button class="btn btn-primary" id="catalogSetupAction" type="button" onclick="openExtensions('catalog')" aria-haspopup="dialog">Set up Catalog</button>
+            <button class="desktop-close" type="button" aria-label="Dismiss Catalog setup" onclick="dismissMarketCatalog()"></button>
+          </div>
+          <button class="btn btn-primary" type="button" id="reviewCatalog" hidden onclick="restoreCatalogPreview()">Review export</button>
           <button class="btn" id="btn-run-export-filters" hidden onclick="runExportFilters()">Load filters</button>
-          <button class="btn btn-danger clear-targets" id="btn-clear-app-export" hidden onclick="clearDealsExtension()" aria-label="Clear targets"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+          <button class="btn btn-danger clear-targets" id="btn-clear-app-export" hidden onclick="clearMarketCatalog()" aria-label="Clear targets"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+          <button id="stagedDetails" type="button" class="btn btn-ghost selector-x" aria-label="Export information" aria-controls="exportMetadata" aria-expanded="false" title="Export information" hidden onclick="toggleExportInfo()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v2"/></svg>
+          </button>
           <span class="hint" id="appExportHint" role="status"></span></div>
-        <div class="row" id="stagedSearchRow" hidden><input type="text" id="stagedSearch" placeholder="Filter staged items" autocomplete="off" aria-label="Filter staged items by name, Rolimons or Routility acronym, or ID" style="flex:1"><button class="btn" onclick="stagedFilterClear()">Clear search</button></div>
+        <div id="exportMetadata" hidden>
+          <span id="appExportInfo"></span> &middot; <span id="stagedTime"></span>
+          <div id="stagedFiltersInfo"></div>
+        </div>
+        <div class="row" id="stagedSearchRow" hidden><input type="text" id="stagedSearch" placeholder="Filter staged items" autocomplete="off" aria-label="Filter staged items by name, Rolimons or Routility acronym, or ID" style="flex:1"><button class="btn selector-x" onclick="stagedFilterClear()" aria-label="Clear search"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+          <select id="stagedPages" aria-label="Jump to staged items" hidden onchange="renderStagedPane();$('stagedCell').scrollTop=0"></select></div>
         <div class="invgrid" id="stagedCell" role="region" aria-label="Staged items" tabindex="0" style="margin-top:8px"></div>
       </div>
     </div>
@@ -1067,7 +1077,10 @@ try{
       <div class="service-head">
         <div class="statline" id="dealsStat" role="status"></div>
         <div class="row service-actions">
-          <button class="quiet-action" id="marketHelperAction" type="button" onclick="openExtensions('adurite')" aria-haspopup="dialog">Adurite Helper</button>
+          <div class="setup-actions" id="helperPrompt" hidden>
+            <button class="btn btn-primary" id="marketHelperAction" type="button" onclick="openExtensions('adurite')" aria-haspopup="dialog">Get Adurite Helper</button>
+            <button class="desktop-close" type="button" data-dismiss-setup aria-label="Dismiss Adurite Helper setup"></button>
+          </div>
           <button class="btn btn-ok" id="dealsStart" onclick="svc('deals','start')">Start deals</button>
           <button class="btn btn-warn" id="dealsStop" onclick="svc('deals','stop')" disabled>Stop</button>
         </div>
@@ -1292,9 +1305,10 @@ try{
         <input type="password" id="s_routility_synced_session" data-reveal-only readonly autocomplete="off">
         <button type="button" class="btn secret-eye" data-secret-for="s_routility_synced_session" onclick="toggleSecret('s_routility_synced_session',this)" aria-label="Show RoUtility synced session" aria-controls="s_routility_synced_session" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
-      <div class="sync-actions">
-        <button class="quiet-action" type="button" aria-haspopup="dialog" aria-controls="extensionsDialog" id="marketCredentialsAction" onclick="openExtensions('credentials')"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5m-5 4a8 8 0 0 0 14 4l2-2m0 5v-5h-5"/></svg>Credential Sync</button>
+      <div class="sync-actions setup-actions" hidden>
+        <button class="btn btn-primary" type="button" aria-haspopup="dialog" aria-controls="extensionsDialog" id="marketCredentialsAction" onclick="openExtensions('credentials')">Set up Credential Sync</button>
         <a class="guide-icon" href="https://limdex.app/docs-credential-sync#credential-sync-guide" aria-label="Watch guide for Credential Sync" title="Watch guide for Credential Sync" target="_blank" rel="noopener noreferrer" onclick="reMaskSettings()"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z" fill="currentColor" stroke="none"/></svg></a>
+        <button class="desktop-close" type="button" data-dismiss-setup aria-label="Dismiss Credential Sync setup"></button>
       </div>
       <details id="forgetCredentials" hidden>
         <summary>Clear saved credentials on save</summary>
@@ -1329,8 +1343,10 @@ try{
         <button type="button" class="btn secret-eye" data-secret-for="s_cookies" onclick="toggleSecret('s_cookies',this)" aria-label="Show Adurite cookies" aria-controls="s_cookies" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       </div><div class="field black-field"><label for="blackSearch">Blacklist</label>
         <input id="s_blacklist_ids" type="hidden">
-        <input id="blackSearch" type="text" autocomplete="off" spellcheck="false" placeholder="Search catalog"
+        <div class="black-search-row"><input id="blackSearch" type="text" autocomplete="off" spellcheck="false" placeholder="Search catalog"
                role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="blackChoices">
+          <button id="blackImport" type="button" class="btn btn-primary catalog-import" aria-label="Import from Catalog" aria-haspopup="dialog" aria-controls="catalogImportDialog" hidden onclick="importMarketBlacklist()">Import</button>
+        </div>
         <div id="blackChoices" role="listbox" aria-label="Catalog items" hidden></div>
         <div id="blackSelected" role="group" aria-label="Blacklisted items" aria-live="polite"></div>
       </div>
@@ -1427,6 +1443,8 @@ try{
 <script src="/static/stable-dom.js"></script>
 <script src="/static/trade-loop-drag.js"></script>
 <script src="/static/item-market.js"></script>
+{% include "catalog-review.html" %}
+<script src="/static/catalog-review.js"></script>
 <script src="/static/market-extensions.js"></script>
 <script src="/static/trade-item-info.js"></script>
 <script id="startupResume" type="application/json">{{ resume | default(none) | tojson }}</script>
@@ -1939,6 +1957,7 @@ function showSubTab(tab, name, btn){
   const scope = document.getElementById(tab);
   const pane = scope.querySelector(`[data-subpane="${name}"]`);
   const wasOn = pane.classList.contains("on");
+  if(tab === "tab-deals" && wasOn) return;
   scope.querySelectorAll(".subtab").forEach(t=>t.classList.remove("on"));
   scope.querySelectorAll(".subtabs button").forEach(b=>{b.classList.remove("on");b.setAttribute("aria-selected","false");});
   if(!wasOn){
@@ -2121,6 +2140,7 @@ async function loadCfg(){
   if(st && !st.dataset.wired){
     st.dataset.wired = "1";
     st.addEventListener("input", ()=>{
+      $("stagedPages").selectedIndex = 0;
       clearTimeout(stagedTimer);
       stagedTimer = setTimeout(renderStagedPane, 250);
     });
@@ -3183,7 +3203,7 @@ const blacklistPicker = (()=>{
   const input = $("blackSearch"), field = $("s_blacklist_ids");
   const menu = $("blackChoices"), chips = $("blackSelected"), group = input.closest("details");
   const catalog = new Map(), art = new Map(), selected = new Set(), pending = new Set();
-  let busy = false, loaded = 0, expanded = false, active = -1, thumbTimer;
+  let busy = false, loaded = 0, expanded = false, active = -1, thumbTimer, pendingChoices;
   const valid = id=>/^[1-9]\d{0,15}$/.test(id) && Number.isSafeInteger(Number(id));
   const normalize = text=>String(text || "").trim().toLowerCase();
   const narrow = matchMedia("(max-width:600px)");
@@ -3326,8 +3346,13 @@ const blacklistPicker = (()=>{
     input.setAttribute("aria-expanded","true");
     position();
   }
-  async function refresh(){
-    if(busy || Date.now()-loaded < 30*60*1000) return;
+  function refresh(){
+    if(busy) return pendingChoices;
+    if(Date.now()-loaded < 30*60*1000) return;
+    pendingChoices = fetchChoices();
+    return pendingChoices;
+  }
+  async function fetchChoices(){
     busy = true;
     try{
       const r = await fetch("/api/catalog/choices",{signal:AbortSignal.timeout(15000)});
@@ -3399,6 +3424,11 @@ const blacklistPicker = (()=>{
   narrow.addEventListener("change",draw);
   return {
     ids:()=>[...selected].map(Number),
+    replaceIds(ids){ this.load(ids); commit(); },
+    async namesFor(ids){
+      await refresh();
+      return new Map(ids.map(id=>[id,catalog.get(String(id))?.name || snipeCache[id]?.name]).filter(([,name])=>name));
+    },
     load(ids){
       selected.clear();
       if(Array.isArray(ids)) ids.map(String).filter(valid).forEach(id=>selected.add(id));
@@ -3447,6 +3477,9 @@ function syncCatalogTab(){
 let previewRevision = "";
 function updateStagedPreview(preview){
   $("appExportHint").textContent = "";
+  $("stagedSearch").value = "";
+  $("stagedPages").selectedIndex = 0;
+  $("stagedCell").scrollTop = 0;
   stagedInfo = preview;
   renderStagedFilters();
   renderStagedPane();
@@ -3474,12 +3507,14 @@ async function readMarketExtensions(){
     checkingExtensions = false;
   }
   if(status){
-    catalogConnected = status.catalog === true || status.catalogConnection === true;
+    catalogConnected = status.catalogConnection === true;
     const hadExport = catalogStaged;
     catalogStaged = status.staged === true;
     if(status.revision && status.revision !== previewRevision && status.preview){
       previewRevision = status.revision;
       latestCatalogPreview = status.preview;
+      hiddenMarketPreview = null;
+      CatalogReview.observe(previewRevision);
       if(!catalogPreviewFrozen){
         updateStagedPreview(status.preview);
         catalogPreviewFrozen = document.querySelector('[data-subpane="extension"]').classList.contains("on");
@@ -3487,6 +3522,7 @@ async function readMarketExtensions(){
     }else if(status.staged === false){
       previewRevision = "";
       latestCatalogPreview = null;
+      hiddenMarketPreview = null;
       if(hadExport && !catalogPreviewFrozen) updateStagedPreview({ids: [], saved_at: null});
     }
     if(hadExport !== catalogStaged) renderStagedPane();
@@ -3496,6 +3532,7 @@ async function readMarketExtensions(){
 }
 
 function stagedFilterClear(){
+  $("stagedPages").selectedIndex = 0;
   const inp = $("stagedSearch");
   if(inp) inp.value = "";
   renderStagedPane();
@@ -3552,7 +3589,7 @@ function syncClearBtns(){
   syncCatalogTab();
   const sc = $("snipeClearBtn"), ec = $("btn-clear-app-export");
   if(sc) sc.disabled = !(snipeSel.size || extLoaded.size);
-  if(ec) ec.disabled = !extLoaded.size;
+  if(ec) ec.disabled = !(stagedInfo.ids?.length || extLoaded.size || Object.keys(stagedInfo.filters || {}).length);
 }
 
   // One guard for every Clear that destroys data the user cannot retype: the
@@ -3680,7 +3717,13 @@ function renderStagedFilters(){
     summary.title=stagedInfo.saved_at ? stagedAgeText() : "";
   }
   const filters = stagedFiltersText();
-  if(details) details.hidden=!count;
+  if(details) {
+    details.hidden=!count;
+    if(!count) {
+      details.setAttribute("aria-expanded","false");
+      $("exportMetadata").hidden = true;
+    }
+  }
   $("stagedTime").textContent = count ? (stagedInfo.saved_at ? "Saved " + stagedAgeText() : "Export time unknown") : "";
   const badge=$("stagedTabCount");
   if(badge){
@@ -3696,8 +3739,7 @@ function renderStagedFilters(){
 
 // Catalog pane: staged cards filtered by the pane's search box (name,
 // acronym or ID — the filter only ever matches ids that are IN the staged
-// export), capped at SNIPE_CAP visible. The statline always shows the full
-// count so the cap is never misleading.
+// export), with SNIPE_CAP cards per page.
 function stagedMatches(){
   const q = ($("stagedSearch").value || "").trim().toLowerCase();
   const ids = stagedInfo.ids || [];
@@ -3713,11 +3755,25 @@ function renderStagedPane(){
   const hasFilters = !!Object.keys(stagedInfo.filters || {}).length;
   $("stagedCell").hidden = !hasItems;
   $("btn-run-export-filters").hidden = !hasFilters;
-  $("btn-clear-app-export").hidden = !extLoaded.size;
+  const clear = $("btn-clear-app-export");
+  clear.hidden = !(hasItems || hasFilters || extLoaded.size);
+  clear.title = extLoaded.size ? "Clear imported targets" : "Clear preview";
+  clear.setAttribute("aria-label",clear.title);
   $("stagedSearchRow").hidden = !hasItems;
   const el = $("stagedCell");
   if(!el) return;
-  const shown = stagedMatches().slice(0, SNIPE_CAP);
+  const matches = stagedMatches();
+  const pages = $("stagedPages");
+  pages.hidden = matches.length <= SNIPE_CAP;
+  if(pages.dataset.count !== String(matches.length)){
+    const options = [];
+    for(let i=0; i<matches.length; i+=SNIPE_CAP)
+      options.push(new Option((i+1)+"\u2013"+Math.min(i+SNIPE_CAP,matches.length)+" / "+matches.length));
+    pages.replaceChildren(...options);
+    pages.dataset.count = String(matches.length);
+  }
+  const offset = Math.max(0,pages.selectedIndex)*SNIPE_CAP;
+  const shown = matches.slice(offset, offset+SNIPE_CAP);
   StableDOM.render(el, shown.length
     ? shown.map(id=>{
         const c = snipeCache[id] || {id, name:"ID:"+id, value:0, rap:0};

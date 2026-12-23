@@ -717,7 +717,6 @@
   #settingsOverlay summary{font-size:13px}
   #settingsOverlay input,#settingsOverlay select,#settingsOverlay textarea{background:var(--settings-field);border-color:var(--settings-line);font-size:13px}
   #settingsOverlay .settings-actions{margin-top:16px}
-  #marketHelperAction{margin-right:6px}
   #tab-settings #roliCreds .field{display:grid;grid-template-columns:180px minmax(0,1fr) 36px;align-items:center;gap:8px;margin:7px 0}
   #roliCreds .secret-entry,#roliCreds .secret-multiline{grid-column:2/-1}
   #roliCreds #roliExpiry{grid-column:2/-1}
@@ -744,10 +743,6 @@
     #snipePanel .staged-actions{gap:6px}
     #snipePanel .staged-actions .btn:not(.clear-targets){padding-inline:9px;font-size:13px}
   }
-  #helperPrompt{position:relative;margin-left:9px}
-  #helperPrompt .desktop-close{position:absolute;left:-9px;top:-9px;width:21px;height:21px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:50%;box-shadow:0 1px 3px #0002}
-  #helperPrompt .desktop-close::before{width:9px;height:9px}
-  #helperPrompt .desktop-close:hover{background:var(--panel)}
   #helperTip{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);width:min(214px,60vw);background:var(--text);color:var(--bg);font:13px/1.4 var(--sans);border-radius:7px;box-shadow:0 3px 12px #0003;padding:8px 10px;pointer-events:none;visibility:hidden;z-index:5}
   #marketHelperAction:is(:hover,:focus-visible) ~ #helperTip{visibility:visible}
   .black-search-row{display:flex;align-items:center;gap:8px}

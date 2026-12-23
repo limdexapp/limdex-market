@@ -217,7 +217,7 @@ class TestExportRunEndpoint(unittest.TestCase):
                 "snipe_item_ids": [101], "pending_app_export": {"ids": [202], "filters": filters}}})
             refused = self.app.post("/api/export/run", json={"filters": filters})
             self.assertEqual(refused.status_code, 422)
-            self.assertIn("Load staged items", refused.get_json()["error"])
+            self.assertIn("Import from Catalog", refused.get_json()["error"])
             self.assertEqual(core_config.ensure_ready()["adurite"]["snipe_item_ids"], [101])
             page.assert_not_called()
 
@@ -227,7 +227,7 @@ class TestExportRunEndpoint(unittest.TestCase):
             response = self.app.post("/api/export/run")
         self.assertEqual(response.status_code, 502)
         self.assertNotIn("private details", response.get_json()["error"])
-        self.assertIn("Load staged items", response.get_json()["error"])
+        self.assertIn("Import from Catalog", response.get_json()["error"])
 
     def test_run_returns_ids(self):
         self._stage_filters()

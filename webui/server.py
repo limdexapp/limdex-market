@@ -8,7 +8,6 @@ import hashlib
 import json
 import math
 import os
-import platform
 import re
 import time
 import traceback
@@ -197,8 +196,7 @@ def create_app(*, resume_services=()):
 
     @app.get("/")
     def index():
-        return render_template("index.html", resume=resume, market_version=VERSION,
-                               market_architecture=platform.machine())
+        return render_template("index.html", resume=resume, market_version=VERSION)
 
     @app.post("/api/extensions/presence/<name>")
     def extension_presence(name):
@@ -642,11 +640,11 @@ def create_app(*, resume_services=()):
         # Applying only the supported subset could silently expand a watchlist.
         _, skipped = _fx.build_filter(filters)
         if skipped:
-            return jsonify({"error": "Some filters require Catalog. Choose Load staged items instead."}), 422
+            return jsonify({"error": "Some filters require Catalog. Choose Import from Catalog instead."}), 422
         try:
             blob = _fx.get_blob()
         except Exception:
-            return jsonify({"error": "Catalog unavailable. Retry or choose Load staged items."}), 502
+            return jsonify({"error": "Catalog unavailable. Retry or choose Import from Catalog."}), 502
         ids, skipped = _fx.evaluate_filters(filters, blob)
         return jsonify({"ids": ids, "skipped": skipped})
 

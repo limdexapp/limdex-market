@@ -4,11 +4,11 @@ Use the repository’s **Security** tab and **Report a vulnerability** if availa
 
 Include the affected version or commit, platform, observed impact and steps using synthetic data. Remove account names, file paths, tokens, private URLs and metadata from images. Never attach settings, session files, raw logs, real trades or recipient lists. If access may have leaked, stop affected services, revoke sessions and rotate the exposed secrets at their providers. Deleting a file leaves earlier copies intact.
 
-## Local credentials in 0.2.2
+## Local credentials
 
-Use both apps at version 0.2.2 or later with the matching Credential Sync 1.2.2 helper. Restart both apps and reload the extension after updating. Keep the helper in the Trades checkout alongside its core modules. Older writers can save plaintext again or miss protected values.
+Use Credential Sync Setup 1.6.0 to review your app locations and local connection. Older helpers can save plaintext again or miss protected values. [Credential Sync setup and upgrade](https://limdex.app/docs-credential-sync#credential-sync-setup)
 
-On first read the app protects saved cookies, account tokens, webhook URLs, API keys and two-factor secrets using Windows current-user DPAPI. It verifies the encrypted data before replacing the file. The local settings API returns masks. Enter a replacement or explicitly clear a saved value in Settings and save. Disable sync for that service first if you want it to stay cleared.
+On first read the app protects saved cookies, account tokens, webhook URLs, API keys and two-factor secrets using Windows current-user DPAPI. It verifies the encrypted data before replacing the file. The local settings API returns masks. In the Windows app, select a field's eye to show one saved value for up to 15 seconds. Leaving the app window or closing Settings hides the value. Enter a replacement or explicitly clear a saved value in Settings and save. Disable sync for that service first if you want it to stay cleared.
 
 Windows programs running as you can still access these values. Other settings, logs and saves remain ordinary files. Imported source files and earlier backups are left intact. Keep them private. Restore protected backups under the original Windows profile. If you change accounts, keep the old files separate and reconnect from fresh settings. An unreadable protected file is never silently reset.
 

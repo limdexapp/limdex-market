@@ -4,37 +4,15 @@ let latestCatalogPreview = null;
 let catalogPreviewFrozen = false;
 let marketExtensionStates = {};
 let marketExportError = null;
-let marketDiagnosticsText = "";
-
-function marketHintDismissed(name){
-  try { return localStorage.getItem("market-extension-tip-" + name) === "dismissed"; }
-  catch { return false; }
-}
-
-const dismissedMarketHints = new Set();
-function dismissMarketHint(name){
-  dismissedMarketHints.add(name);
-  try { localStorage.setItem("market-extension-tip-" + name, "dismissed"); } catch {}
-  drawMarketExtensionActions();
-}
 
 function drawMarketExtensionActions(){
-  const catalogUsable = catalogConnected || catalogStaged || !!latestCatalogPreview || !!stagedInfo.ids?.length;
-  const helperDetected = marketExtensionStates.adurite === "Detected";
-  const credentialsReady = marketExtensionStates.credentials === "Ready";
-  const ready = {catalog:catalogUsable, adurite:helperDetected, credentials:credentialsReady};
-  $("marketCatalogAction").textContent = catalogUsable ? "Import from Catalog" : "Set up Catalog";
-  $("marketHelperAction").textContent = helperDetected ? "Manage helper links" : "Get Adurite Helper";
-  $("marketCredentialsAction").textContent = credentialsReady ? "Manage sync" : "Set up Credential Sync";
-  for(const group of document.querySelectorAll("[data-market-context]")){
-    const name = group.dataset.marketContext;
-    group.querySelector(".market-first-use").hidden = ready[name] || dismissedMarketHints.has(name) || marketHintDismissed(name);
-  }
+  $("catalogSetupAction").hidden = !!stagedInfo.ids?.length || catalogConnected || catalogStaged;
   const state = $("catalogExportStatus");
   const newerExport = catalogPreviewFrozen && latestCatalogPreview && latestCatalogPreview !== stagedInfo;
   const droppedExport = catalogPreviewFrozen && !latestCatalogPreview && !catalogStaged && !!stagedInfo.ids?.length;
+  $("marketCatalogAction").hidden = !newerExport;
   const message = [
-    newerExport ? "A newer export is available. Import to review it." : "",
+    newerExport ? "A newer export is available." : "",
     droppedExport ? "Export unavailable. You can still use this preview." : "",
     marketExportError ? (catalogStaged ? "The latest export failed. Showing the previous export." : "The export failed. Fix the issue in Catalog and export again.") : ""
   ].filter(Boolean).join(" ");
@@ -51,19 +29,12 @@ function marketExtensionLabel(name, status){
 }
 
 function drawMarketExtensionStatus(status){
-  const elVersion = $("marketWhatsNew");
-  const architecture = elVersion.dataset.architecture.toLowerCase();
-  const permittedArchitectures = new Set(["amd64", "x86", "x86_64", "arm64", "aarch64"]);
-  const diagnostics = ["Limdex Market " + elVersion.dataset.version,
-    "Architecture: " + (permittedArchitectures.has(architecture) ? architecture : "unknown")];
-  const labels = {catalog:"Catalog", adurite:"Adurite Helper", credentials:"Credential Sync"};
   for(const el of document.querySelectorAll("[data-extension]")){
     const name = el.dataset.extension;
     const label = marketExtensionLabel(name, status);
     marketExtensionStates[name] = label;
     if(el.textContent !== label) el.textContent = label;
     el.classList.toggle("connected", label === "Ready" || label === "Detected");
-    diagnostics.push(labels[name] + ": " + label);
   }
   $("catalogConnectionHelp").textContent = marketExtensionStates.catalog === "Ready"
     ? "Import Catalog items into Deals."
@@ -100,28 +71,26 @@ function drawMarketExtensionStatus(status){
     lastSync.hidden = latest === undefined;
     lastSync.textContent = lastSync.hidden ? "" : "Last sync " + new Date(latest * 1000).toLocaleString() + " (" + service + ")";
   }
-  if(marketExportError) diagnostics.push("Catalog export: " + marketExportError);
-  marketDiagnosticsText = diagnostics.join("\n");
-  if($("marketDiagnosticsPreview").textContent !== marketDiagnosticsText){
-    $("marketDiagnosticsPreview").textContent = marketDiagnosticsText;
-    $("marketDiagnosticsStatus").textContent = "";
-  }
 }
 
-async function copyMarketDiagnostics(){
-  const message = $("marketDiagnosticsStatus");
-  const preview = $("marketDiagnosticsPreview");
+// With an existing preview, import exactly the reviewed items. If an export
+// arrived since the last poll, let the user review it before changing Deals.
+async function importCatalogItems(){
+  if(stagedInfo.ids?.length) return loadAppExport();
+  const button = $("btn-load-app-export");
+  if(button.getAttribute("aria-busy") === "true") return;
+  button.setAttribute("aria-busy", "true");
   try {
-    await navigator.clipboard.writeText(preview.textContent);
-    message.textContent = "Diagnostics copied.";
-  } catch {
-    message.textContent = "Could not copy. Select the preview text and copy it manually.";
-    preview.focus();
+    await pollExtensions();
+    if(latestCatalogPreview && !stagedInfo.ids?.length) updateStagedPreview(latestCatalogPreview);
+    $("appExportHint").textContent = stagedInfo.ids?.length ? "" :
+      marketExtensionStates.catalog === "Check unavailable" ? "Check failed. Try again." : "No export yet. Choose Export to Limdex in Catalog.";
+  } finally {
+    button.removeAttribute("aria-busy");
   }
 }
 
 async function catalogContextAction(){
-  if($("marketCatalogAction").textContent === "Set up Catalog") return openExtensions("catalog");
   const action = $("marketCatalogAction");
   action.setAttribute("aria-busy", "true");
   await pollExtensions();
@@ -136,7 +105,7 @@ function openMarketCatalog(){
   showTab("deals", document.querySelector('[data-tab="deals"]'));
   const tab = document.querySelector('[data-subtab="extension"]');
   if(!tab.classList.contains("on")) showSubTab("tab-deals", "extension", tab);
-  $("marketCatalogAction").focus();
+  $("btn-load-app-export").focus();
 }
 
 function initializeMarketNotes(){

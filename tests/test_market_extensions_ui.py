@@ -54,20 +54,27 @@ class ExtensionSettingsTests(unittest.TestCase):
     def test_catalog_setup_stays_available_without_detection(self):
         expect(self.catalog).to_be_visible()
         self.selector.press("ArrowRight")
-        action = self.page.locator("#marketCatalogAction")
+        action = self.page.locator("#catalogSetupAction")
         expect(self.catalog).to_be_focused()
-        expect(action).to_have_text("Set up Catalog")
-        self.page.get_by_role("button", name="Dismiss Catalog tip").click()
-        expect(self.page.get_by_role("button", name="Dismiss Catalog tip")).to_be_hidden()
+        trigger = self.page.get_by_role("button", name="Import from Catalog")
+        trigger.click()
+        expect(self.page.locator("#appExportHint")).to_contain_text("No export yet")
+        expect(self.page.locator("#extensionsDialog")).to_be_hidden()
         action.click()
         expect(self.page.locator("#catalogSetup")).to_be_visible()
-        expect(self.page.locator("#marketExtension-catalog")).to_have_class("extension-row is-highlighted")
         self.page.keyboard.press("Escape")
         expect(action).to_be_focused()
         self.refresh(catalog=True, catalogConnection=True)
-        expect(action).to_have_text("Import from Catalog")
+        expect(action).to_be_hidden()
+        expect(trigger).to_be_visible()
         self.refresh(catalog=False, catalogConnection=False)
-        expect(action).to_have_text("Set up Catalog")
+        expect(action).to_be_visible()
+        expect(trigger).to_be_visible()
+        self.refresh(staged=True, revision="new", preview={"ids":[101]})
+        expect(self.page.locator("#appExportHint")).to_be_empty()
+        self.assertEqual(self.page.evaluate("snipeSel.size"), 0)
+        trigger.click()
+        self.page.wait_for_function("snipeSel.has('101')")
 
     def test_credential_guide_placement_and_verified_status_preserve_settings(self):
         self.page.evaluate("openSettings()")
@@ -102,11 +109,11 @@ class ExtensionSettingsTests(unittest.TestCase):
         expect(card.locator("#credentialsLastSync")).to_be_hidden()
         self.refresh(credentials=True)
         expect(state).to_have_text("Detected")
-        expect(action).to_have_text("Set up Credential Sync")
+        expect(action).to_have_text("Credential Sync")
         expect(card.locator("#credentialsLastSync")).to_be_hidden()
         self.refresh(credentialsConnection=True)
         expect(state).to_have_text("Ready")
-        expect(action).to_have_text("Manage sync")
+        expect(action).to_have_text("Credential Sync")
         expect(card.locator("#credentialsLastSync")).to_be_hidden()
         self.refresh(credentialLastSync={"rolimons": 1797971340})
         expect(card.locator("#credentialsLastSync")).to_contain_text("Last sync")
@@ -136,29 +143,6 @@ class ExtensionSettingsTests(unittest.TestCase):
         self.refresh(catalog=False, catalogConnection=False)
         self.assertEqual(self.page.evaluate("[...snipeSel]"), ["202"])
         expect(self.catalog).to_be_visible()
-
-    def test_diagnostics_match_clipboard_without_leaking_settings(self):
-        self.refresh(adurite=True, staged=True, exportError="SAVE_FAILED", injected="PRIVATE_ACCOUNT")
-        self.settings.click()
-        self.page.locator("#marketDiagnostics > summary").click()
-        self.page.evaluate("""() => {
-          $('s_discord_token').value = 'PRIVATE_SYNTHETIC_SECRET';
-          $('s_player_id').value = '123456789';
-          Object.defineProperty(navigator, 'clipboard', {configurable: true,
-            value: {writeText(text){window.fixtureClipboard = text; return Promise.resolve();}}});
-        }""")
-        preview = self.page.locator("#marketDiagnosticsPreview").text_content()
-        self.assertIn("Adurite Helper: Detected", preview)
-        self.assertIn("SAVE_FAILED", preview)
-        for omitted in ("PRIVATE_ACCOUNT", "PRIVATE_SYNTHETIC_SECRET", "123456789", "http://"):
-            self.assertNotIn(omitted, preview)
-        self.page.locator("#marketCopyDiagnostics").click()
-        expect(self.page.locator("#marketDiagnosticsStatus")).to_have_text("Diagnostics copied.")
-        self.assertEqual(self.page.evaluate("window.fixtureClipboard"), preview)
-        self.page.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject(new Error('PRIVATE_ERROR')); }")
-        self.page.locator("#marketCopyDiagnostics").click()
-        expect(self.page.locator("#marketDiagnosticsStatus")).to_contain_text("Could not copy.")
-        expect(self.page.locator("#marketDiagnosticsPreview")).to_be_focused()
 
     def test_release_notes_dismiss_and_reopen_without_blocking_deals(self):
         self.page.evaluate("cfg.app.dismissed_release_notes = []; initializeMarketNotes()")

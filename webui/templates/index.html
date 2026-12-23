@@ -724,21 +724,35 @@
   #settingsOverlay summary{font-size:13px}
   #settingsOverlay input,#settingsOverlay select,#settingsOverlay textarea{background:var(--settings-field);border-color:var(--settings-line);font-size:13px}
   #settingsOverlay .settings-actions{margin-top:16px}
-  .market-context,.market-first-use{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
-  .market-context{margin-bottom:8px}
-  .market-context a{color:var(--accent);font-size:13px;text-underline-offset:3px}
-  .market-first-use{color:var(--muted);font-size:12px;gap:4px}
-  .market-first-use[hidden]{display:none}
-  .market-context:has(.market-first-use:not([hidden]))>button{border-color:var(--accent)}
+  #marketHelperAction{margin-right:6px}
+  #tab-settings #roliCreds .field{display:grid;grid-template-columns:180px minmax(0,1fr) 36px;align-items:center;gap:8px;margin:7px 0}
+  #roliCreds .secret-entry,#roliCreds .secret-multiline{grid-column:2/-1}
+  #roliCreds #roliExpiry{grid-column:2/-1}
+  #roliCreds #roliExpiry:empty,#roliCreds .secret-entry:has(input:placeholder-shown) #routilitySessionHint{display:none}
+  #roliCreds input,#roliCreds textarea{height:36px;box-sizing:border-box;width:100%;min-width:0}
+  #roliCreds textarea{min-height:36px;resize:vertical}
+  #roliCreds .secret-eye{border:0;color:var(--muted);background:transparent}
+  #roliCreds .secret-eye:is(:hover,[aria-pressed="true"]){color:var(--accent)}
+  @media(max-width:610px){
+    #tab-settings #roliCreds .field{grid-template-columns:minmax(0,1fr) 36px;gap:5px 8px}
+    #roliCreds .field>label,#roliCreds .secret-entry,#roliCreds .secret-multiline,#roliCreds #roliExpiry{grid-column:1/-1}
+  }
+  #snipePanel .staged-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0}
+  #snipePanel .staged-actions [hidden],#stagedCell[hidden]{display:none}
+  #snipePanel .staged-actions:has(+ #stagedSearchRow[hidden]){justify-content:center;padding:10px 0}
+  #stagedSearchRow:not([hidden]){margin-top:12px}
+  #stagedDetails{margin-bottom:10px}
+  #appExportHint{color:var(--muted)}
   #extensionsDialog details{background:transparent;padding:0;border:0;margin:12px 0 0}
   #extensionsDialog summary{font:inherit;color:var(--muted);cursor:pointer}
   #extensionsDialog details[open] summary{margin-bottom:8px}
   #extensionsDialog .check{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:var(--text)}
   #extensionsDialog .market-legacy-connector :is(button,select){margin:3px 0;max-width:100%}
   #extensionsDialog .check input{width:16px;height:16px;accent-color:var(--action-primary)}
-  #extensionsDialog .market-diagnostics pre{margin:8px 0;padding:10px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
   #helperSave{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
-  #appExportInfo{margin:8px 0;color:var(--text)}
+  #appExportInfo{display:inline-block;margin:0 14px 10px 0;color:var(--text)}
+  #stagedDetails:not([hidden]){display:inline-block;vertical-align:top}
+  #appExportInfo[hidden]{display:none}
   #catalogExportStatus{margin:4px 0 8px}
   @media(max-width:680px){ #settingsOverlay .modal{padding:14px}}
 
@@ -846,7 +860,7 @@ try{
 </dialog>
 
 <main>
-  <aside class="release-notes" id="marketWhatsNew" aria-labelledby="marketWhatsNewTitle" data-version="{{ market_version | default('0.2.6') }}" data-architecture="{{ market_architecture | default('') }}" hidden>
+  <aside class="release-notes" id="marketWhatsNew" aria-labelledby="marketWhatsNewTitle" data-version="{{ market_version | default('0.2.6') }}" hidden>
     <div class="desktop-heading">
       <h2 id="marketWhatsNewTitle" tabindex="-1">What's New in {{ market_version | default('0.2.6') }}</h2>
       <button class="desktop-close" id="dismissMarketWhatsNew" type="button" aria-label="Dismiss What's New" onclick="dismissMarketNotes()"></button>
@@ -1011,25 +1025,23 @@ try{
         <div class="invgrid" id="snipeList" style="margin-top:8px"><span class="hint">searching…</span></div>
       </div>
       <div class="subtab" data-subpane="extension">
-        <div class="market-context" data-market-context="catalog">
-          <button class="btn" id="marketCatalogAction" type="button" onclick="catalogContextAction()">Set up Catalog</button>
-          <a href="https://limdex.app/docs-catalog#catalog-import" target="_blank" rel="noopener noreferrer">Watch guide</a>
-          <div class="market-first-use" hidden><span>Import items into Deals.</span><button class="desktop-close" type="button" onclick="dismissMarketHint('catalog')" aria-label="Dismiss Catalog tip"></button></div>
-        </div>
         <p class="hint" id="catalogExportStatus" role="status" hidden></p>
         <div class="statline" id="appExportInfo" hidden></div>
         <details id="stagedDetails" hidden>
           <summary>Export details</summary>
+          <div class="statline" id="stagedTime"></div>
           <div class="statline" id="stagedFiltersInfo" style="display:none"></div>
         </details>
         <span class="hint" id="exportSkipped" role="status" aria-live="polite"></span>
         <div class="row staged-actions">
-          <button class="btn btn-primary" id="btn-load-app-export" hidden onclick="loadAppExport()">Load staged items</button>
+          <button class="btn btn-primary catalog-import" id="btn-load-app-export" type="button" onclick="importCatalogItems()"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Import from Catalog</button>
+          <button class="btn" id="marketCatalogAction" type="button" onclick="catalogContextAction()" hidden>Review latest</button>
+          <button class="quiet-action" id="catalogSetupAction" type="button" onclick="openExtensions('catalog')" aria-haspopup="dialog">Set up Catalog</button>
           <button class="btn" id="btn-run-export-filters" hidden onclick="runExportFilters()">Load filters</button>
           <button class="btn btn-danger clear-targets" id="btn-clear-app-export" hidden onclick="clearDealsExtension()" aria-label="Clear targets"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
           <span class="hint" id="appExportHint" role="status"></span></div>
         <div class="row" id="stagedSearchRow" hidden><input type="text" id="stagedSearch" placeholder="Filter staged items" autocomplete="off" aria-label="Filter staged items by name, Rolimons or Routility acronym, or ID" style="flex:1"><button class="btn" onclick="stagedFilterClear()">Clear search</button></div>
-        <div class="invgrid" id="stagedCell" role="region" aria-label="Staged items" tabindex="0" style="margin-top:8px"><div class="state"><div class="state-title">Nothing staged</div></div></div>
+        <div class="invgrid" id="stagedCell" role="region" aria-label="Staged items" tabindex="0" style="margin-top:8px"></div>
       </div>
     </div>
     <div class="panel deal-filters">
@@ -1052,14 +1064,10 @@ try{
       </div>
     </div>
     <div class="panel service-panel" id="marketAlerts">
-      <div class="market-context" data-market-context="adurite">
-        <button class="btn" id="marketHelperAction" type="button" onclick="openExtensions('adurite')">Get Adurite Helper</button>
-        <a href="https://limdex.app/docs-adurite#adurite-helper-guide" target="_blank" rel="noopener noreferrer">Watch guide</a>
-        <div class="market-first-use" hidden><span>Highlight matching listings.</span><button class="desktop-close" type="button" onclick="dismissMarketHint('adurite')" aria-label="Dismiss Adurite Helper tip"></button></div>
-      </div>
       <div class="service-head">
         <div class="statline" id="dealsStat" role="status"></div>
         <div class="row service-actions">
+          <button class="quiet-action" id="marketHelperAction" type="button" onclick="openExtensions('adurite')" aria-haspopup="dialog">Adurite Helper</button>
           <button class="btn btn-ok" id="dealsStart" onclick="svc('deals','start')">Start deals</button>
           <button class="btn btn-warn" id="dealsStop" onclick="svc('deals','stop')" disabled>Stop</button>
         </div>
@@ -1227,12 +1235,6 @@ try{
         </div>
       </div>
     </article>
-    <details class="market-diagnostics extension-footer" id="marketDiagnostics">
-      <summary>Diagnostics</summary>
-      <pre id="marketDiagnosticsPreview" aria-label="Diagnostics preview" tabindex="0"></pre>
-      <button class="btn" type="button" id="marketCopyDiagnostics" onclick="copyMarketDiagnostics()">Copy diagnostics</button>
-      <span class="hint" id="marketDiagnosticsStatus" role="status"></span>
-    </details>
   </dialog>
 
   <!-- ============ SETTINGS (header overlay) ============ -->
@@ -1265,24 +1267,19 @@ try{
     </details>
     <details class="setgroup" id="roliCreds">
       <summary>Credentials</summary>
-      <div class="market-context" data-market-context="credentials">
-        <button class="btn" id="marketCredentialsAction" type="button" onclick="openExtensions('credentials')">Set up Credential Sync</button>
-        <a href="https://limdex.app/docs-credential-sync#credential-sync-guide" target="_blank" rel="noopener noreferrer" onclick="reMaskSettings()">Watch guide</a>
-        <div class="market-first-use" hidden><span>Use your Chrome sign-ins.</span><button class="desktop-close" type="button" onclick="dismissMarketHint('credentials')" aria-label="Dismiss Credential Sync tip"></button></div>
-      </div>
       <div class="field"><label for="s_roblox_cookie">Roblox session</label>
         <input type="password" id="s_roblox_cookie" data-reveal-only readonly autocomplete="off">
         <button type="button" class="btn secret-eye" data-secret-for="s_roblox_cookie" onclick="toggleSecret('s_roblox_cookie',this)" aria-label="Show Roblox session" aria-controls="s_roblox_cookie" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
-      <div class="field"><label for="s_discord_token">Discord User Token</label>
-        <input type="password" id="s_discord_token" placeholder="paste your account token…" spellcheck="false" autocomplete="off">
+      <div class="field"><label for="s_discord_token">Discord user token</label>
+        <input type="password" id="s_discord_token" spellcheck="false" autocomplete="off">
         <button type="button" class="btn secret-eye" data-secret-for="s_discord_token" onclick="toggleSecret('s_discord_token',this)" aria-label="Show Discord user token" aria-controls="s_discord_token" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-      <div class="field"><label for="s_roli_verification">_RoliVerification (JWT)</label>
-        <div class="secret-multiline"><textarea id="s_roli_verification" class="secret" spellcheck="false" autocomplete="off" style="min-height:70px"></textarea>
+      <div class="field"><label for="s_roli_verification">Rolimons verification</label>
+        <div class="secret-multiline"><textarea id="s_roli_verification" class="secret" rows="1" spellcheck="false" autocomplete="off"></textarea>
         <button type="button" class="btn secret-eye" data-secret-for="s_roli_verification" onclick="toggleSecret('s_roli_verification',this)" aria-label="Show Rolimons verification" aria-controls="s_roli_verification" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div><span class="hint" id="roliExpiry"></span>
       </div>
-      <div class="field"><label for="s_routility_manual_session">RoUtility session cookies (optional)</label>
+      <div class="field"><label for="s_routility_manual_session">RoUtility cookies</label>
         <div class="secret-entry">
           <div class="secret-input">
             <input type="password" id="s_routility_manual_session" placeholder="name=value; name=value" maxlength="16384" spellcheck="false" autocomplete="off" aria-describedby="routilitySessionHint">
@@ -1294,6 +1291,10 @@ try{
       <div class="field"><label for="s_routility_synced_session">RoUtility synced session</label>
         <input type="password" id="s_routility_synced_session" data-reveal-only readonly autocomplete="off">
         <button type="button" class="btn secret-eye" data-secret-for="s_routility_synced_session" onclick="toggleSecret('s_routility_synced_session',this)" aria-label="Show RoUtility synced session" aria-controls="s_routility_synced_session" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <div class="sync-actions">
+        <button class="quiet-action" type="button" aria-haspopup="dialog" aria-controls="extensionsDialog" id="marketCredentialsAction" onclick="openExtensions('credentials')"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5m-5 4a8 8 0 0 0 14 4l2-2m0 5v-5h-5"/></svg>Credential Sync</button>
+        <a class="guide-icon" href="https://limdex.app/docs-credential-sync#credential-sync-guide" aria-label="Watch guide for Credential Sync" title="Watch guide for Credential Sync" target="_blank" rel="noopener noreferrer" onclick="reMaskSettings()"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z" fill="currentColor" stroke="none"/></svg></a>
       </div>
       <details id="forgetCredentials" hidden>
         <summary>Clear saved credentials on save</summary>
@@ -3445,6 +3446,7 @@ function syncCatalogTab(){
 
 let previewRevision = "";
 function updateStagedPreview(preview){
+  $("appExportHint").textContent = "";
   stagedInfo = preview;
   renderStagedFilters();
   renderStagedPane();
@@ -3674,10 +3676,12 @@ function renderStagedFilters(){
   const count=(stagedInfo.ids || []).length;
   if(summary){
     summary.hidden=!count;
-    summary.textContent=stagedStatText() + (count && stagedInfo.saved_at ? " \u00b7 Saved " + stagedAgeText() : "");
+    summary.textContent=stagedStatText();
+    summary.title=stagedInfo.saved_at ? stagedAgeText() : "";
   }
   const filters = stagedFiltersText();
-  if(details) details.hidden=!count || !filters;
+  if(details) details.hidden=!count;
+  $("stagedTime").textContent = count ? (stagedInfo.saved_at ? "Saved " + stagedAgeText() : "Export time unknown") : "";
   const badge=$("stagedTabCount");
   if(badge){
     badge.hidden=true;
@@ -3707,7 +3711,7 @@ function stagedMatches(){
 function renderStagedPane(){
   const hasItems = !!stagedInfo.ids?.length;
   const hasFilters = !!Object.keys(stagedInfo.filters || {}).length;
-  $("btn-load-app-export").hidden = !hasItems;
+  $("stagedCell").hidden = !hasItems;
   $("btn-run-export-filters").hidden = !hasFilters;
   $("btn-clear-app-export").hidden = !extLoaded.size;
   $("stagedSearchRow").hidden = !hasItems;
@@ -3719,11 +3723,7 @@ function renderStagedPane(){
         const c = snipeCache[id] || {id, name:"ID:"+id, value:0, rap:0};
         return searchCard(c, "void(0)", false, 0, "st_");
       }).join("")
-    : ((stagedInfo.ids || []).length
-        ? emptyState("No Matches in the Staged Set", "", '<button class="btn" onclick="stagedFilterClear()">Clear Filter</button>')
-        : catalogStaged || Object.keys(stagedInfo.filters || {}).length
-          ? emptyState("Saved Catalog export", hasFilters ? "Load filters to apply your export." : "Select Import from Catalog to review your export.")
-          : emptyState("Nothing staged", "Choose Export to Limdex in Catalog.")));
+    : hasItems ? emptyState("No matches", "", '<button class="btn" onclick="stagedFilterClear()">Clear filter</button>') : "");
   syncClearBtns();
 }
 

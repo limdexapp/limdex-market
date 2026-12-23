@@ -79,26 +79,14 @@ class ExtensionSettingsTests(unittest.TestCase):
         trigger.click()
         self.page.wait_for_function("snipeSel.has('101')")
 
-    def test_credential_guide_placement_and_verified_status_preserve_settings(self):
+    def test_credential_setup_and_verified_status_preserve_settings(self):
         self.page.evaluate("openSettings()")
         group = self.page.locator("#roliCreds")
         group.locator(":scope > summary").click()
         action = self.page.locator("#marketCredentialsAction")
         session = self.page.locator("#s_routility_manual_session")
         session.fill("fictional=draft")
-        guide = group.get_by_role("link", name="Watch guide")
-        url = "https://limdex.app/docs-credential-sync#credential-sync-guide"
-        expect(guide).to_have_attribute("href", url)
-        expect(guide).to_have_attribute("target", "_blank")
-        self.page.context.route("https://limdex.app/**", lambda route: route.fulfill(body="Offline guide fixture"))
-        action.focus()
-        self.page.keyboard.press("Tab")
-        expect(guide).to_be_focused()
-        with self.page.expect_popup() as popup:
-            guide.press("Enter")
-        popup.value.wait_for_load_state()
-        self.assertEqual(popup.value.url, url)
-        popup.value.close()
+        expect(group.locator(".sync-actions a")).to_have_count(0)
         expect(session).to_have_value("fictional=draft")
 
         action.click()

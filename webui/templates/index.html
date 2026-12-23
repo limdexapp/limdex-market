@@ -724,40 +724,23 @@
   #settingsOverlay summary{font-size:13px}
   #settingsOverlay input,#settingsOverlay select,#settingsOverlay textarea{background:var(--settings-field);border-color:var(--settings-line);font-size:13px}
   #settingsOverlay .settings-actions{margin-top:16px}
-  #extensionsGroup>p{margin:0 0 10px}
-  .extension-row{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;column-gap:16px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
-  .market-context,.market-extension-links{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+  .market-context,.market-first-use{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
   .market-context{margin-bottom:8px}
-  .market-context a,.market-text-button{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
-  .market-text-button{border:0;background:none;padding:0;font:inherit;cursor:pointer}
-  .market-first-use{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--dim);font-size:var(--fs-xs)}
-  .market-context:has(.market-first-use:not([hidden]))>button,.extension-row.is-highlighted{outline:2px solid var(--accent);outline-offset:2px}
-  .market-diagnostics{margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
-  .market-diagnostics pre{padding:10px;margin:8px 0;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
-  .market-extension-links,.market-legacy-connector,.market-helper-sample{margin-top:8px}
-  .market-whats-new{margin-bottom:10px}
-  .market-whats-new h2{font-size:16px;margin:0}
-  .market-whats-new ul{padding-left:20px;margin:4px 0 0}
-  .market-whats-new .row{justify-content:space-between}
+  .market-context a{color:var(--accent);font-size:13px;text-underline-offset:3px}
+  .market-first-use{color:var(--muted);font-size:12px;gap:4px}
+  .market-first-use[hidden]{display:none}
+  .market-context:has(.market-first-use:not([hidden]))>button{border-color:var(--accent)}
+  #extensionsDialog details{background:transparent;padding:0;border:0;margin:12px 0 0}
+  #extensionsDialog summary{font:inherit;color:var(--muted);cursor:pointer}
+  #extensionsDialog details[open] summary{margin-bottom:8px}
+  #extensionsDialog .check{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:var(--text)}
+  #extensionsDialog .market-legacy-connector :is(button,select){margin:3px 0;max-width:100%}
+  #extensionsDialog .check input{width:16px;height:16px;accent-color:var(--action-primary)}
+  #extensionsDialog .market-diagnostics pre{margin:8px 0;padding:10px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
+  #helperSave{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
   #appExportInfo{margin:8px 0;color:var(--text)}
   #catalogExportStatus{margin:4px 0 8px}
-  .extension-row:last-child{padding-bottom:4px}
-  .extension-row p{margin:2px 0 0}
-  .extension-row strong{font-weight:600}
-  .extension-row .check{margin-top:9px}
-  .extension-status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim)}
-  .extension-status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-  .extension-status.connected{color:var(--ok)}
-  .extension-row .btn{padding:6px 12px;border-color:var(--control-line)}
-  .extension-row .btn:hover,.extension-row .btn[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
-  .extension-setup{grid-column:1/-1;max-width:78ch;line-height:1.55;overflow-wrap:anywhere}
-  .extension-setup ol{margin:10px 0 6px;padding-left:20px}
-  .extension-setup a{color:var(--accent);text-underline-offset:3px}
-  @media(max-width:680px){
-    .extension-row{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}
-    .extension-row>div:first-child{grid-column:1/-1}
-    #settingsOverlay .modal{padding:14px}
-  }
+  @media(max-width:680px){ #settingsOverlay .modal{padding:14px}}
 
   #settingsOverlay h2,#settingsOverlay h3{font-size:16px;font-weight:600}
   #settingsOverlay input[type="checkbox"]{width:16px;height:16px;accent-color:var(--fill)}
@@ -823,6 +806,7 @@ try{
   <link rel="stylesheet" href="{{ url_for('static', filename='discord-notifications.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='updates.css') }}">
   <script defer src="{{ url_for('static', filename='updates.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='desktop-panels.css') }}">
 </head>
 <body>
 <div id="startupCover" role="status" aria-label="Loading">
@@ -836,7 +820,7 @@ try{
     <h1><img src="/static/ecosystem.svg" alt="" width="24" height="24" style="vertical-align:-6px;margin-right:8px" draggable="false">Limdex Market</h1>
   </div>
   <button class="btn btn-ghost" id="alertDisplayBasis" type="button" aria-label="Show values and demand from Rolimons" onclick="rotateAdBasis()" style="margin-left:auto"><img class="source-icon" src="/static/rolimons.svg" alt=""></button>
-  <button class="btn btn-ghost" id="extensionsBtn" type="button" onclick="openExtensions()" aria-label="Extensions" aria-haspopup="dialog" aria-controls="settingsOverlay"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5V4a2.5 2.5 0 0 1 5 0v2h4v5h1.5a2.5 2.5 0 0 1 0 5H18v5h-5v-1.5a2.5 2.5 0 0 0-5 0V21H3v-5h1.5a2.5 2.5 0 0 0 0-5H3V7a1 1 0 0 1 1-1Z"/></svg></button>
+  <button class="btn btn-ghost" id="extensionsBtn" type="button" onclick="openExtensions()" aria-label="Extensions" aria-haspopup="dialog" aria-controls="extensionsDialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5V4a2.5 2.5 0 0 1 5 0v2h4v5h1.5a2.5 2.5 0 0 1 0 5H18v5h-5v-1.5a2.5 2.5 0 0 0-5 0V21H3v-5h1.5a2.5 2.5 0 0 0 0-5H3V7a1 1 0 0 1 1-1Z"/></svg></button>
   <button class="btn btn-ghost" id="settingsBtn" onclick="openSettings()" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <button class="btn btn-ghost" id="themeBtn" onclick="cycleTheme()" aria-label="Switch to light theme"><span id="themeLbl" aria-hidden="true"></span></button>
   <template id="updateSlot"><button class="winbtn update-arrow" id="updateArrow" type="button" hidden aria-label="Update available"
@@ -862,14 +846,17 @@ try{
 </dialog>
 
 <main>
-  <section class="panel market-whats-new" id="marketWhatsNew" aria-labelledby="marketWhatsNewTitle" data-version="{{ market_version | default('0.2.6') }}" data-architecture="{{ market_architecture | default('') }}" hidden>
-    <div class="row"><h2 id="marketWhatsNewTitle" tabindex="-1">What&rsquo;s New</h2><button class="btn btn-ghost" id="dismissMarketWhatsNew" type="button" onclick="dismissMarketNotes()">Dismiss</button></div>
+  <aside class="release-notes" id="marketWhatsNew" aria-labelledby="marketWhatsNewTitle" data-version="{{ market_version | default('0.2.6') }}" data-architecture="{{ market_architecture | default('') }}" hidden>
+    <div class="desktop-heading">
+      <h2 id="marketWhatsNewTitle" tabindex="-1">What's New in {{ market_version | default('0.2.6') }}</h2>
+      <button class="desktop-close" id="dismissMarketWhatsNew" type="button" aria-label="Dismiss What's New" onclick="dismissMarketNotes()"></button>
+    </div>
     <ul>
-      <li><button class="market-text-button" type="button" onclick="openMarketCatalog()">Review Catalog exports</button> and load the items into Deals.</li>
-      <li><button class="market-text-button" type="button" onclick="openExtensions('adurite')">Find a listing from an alert</button> with Adurite Helper.</li>
-      <li><button class="market-text-button" type="button" onclick="openExtensions()">Check extension status</button> and copy diagnostics for support.</li>
+      <li><button type="button" onclick="dismissMarketNotes();closeSettings();openMarketCatalog()">Import Catalog items into Deals</button></li>
+      <li><button type="button" onclick="dismissMarketNotes();openExtensions('adurite')">Find listings from Adurite alerts</button></li>
+      <li><button type="button" onclick="dismissMarketNotes();openExtensions()">Check extension connections</button></li>
     </ul>
-  </section>
+  </aside>
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-tab="poster" class="on" onclick="showTab('poster',this)">Ad Poster</button>
     <button role="tab" data-tab="alerts" onclick="showTab('alerts',this)">Trade Alerts</button>
@@ -1027,7 +1014,7 @@ try{
         <div class="market-context" data-market-context="catalog">
           <button class="btn" id="marketCatalogAction" type="button" onclick="catalogContextAction()">Set up Catalog</button>
           <a href="https://limdex.app/docs-catalog#catalog-import" target="_blank" rel="noopener noreferrer">Watch guide</a>
-          <div class="market-first-use" hidden><span>Bring matching Catalog items into Deals.</span><button class="btn btn-ghost" type="button" onclick="dismissMarketHint('catalog')" aria-label="Dismiss Catalog tip">Dismiss</button></div>
+          <div class="market-first-use" hidden><span>Import items into Deals.</span><button class="desktop-close" type="button" onclick="dismissMarketHint('catalog')" aria-label="Dismiss Catalog tip"></button></div>
         </div>
         <p class="hint" id="catalogExportStatus" role="status" hidden></p>
         <div class="statline" id="appExportInfo" hidden></div>
@@ -1068,7 +1055,7 @@ try{
       <div class="market-context" data-market-context="adurite">
         <button class="btn" id="marketHelperAction" type="button" onclick="openExtensions('adurite')">Get Adurite Helper</button>
         <a href="https://limdex.app/docs-adurite#adurite-helper-guide" target="_blank" rel="noopener noreferrer">Watch guide</a>
-        <div class="market-first-use" hidden><span>Find the item and price from a new Deals alert.</span><button class="btn btn-ghost" type="button" onclick="dismissMarketHint('adurite')" aria-label="Dismiss Adurite Helper tip">Dismiss</button></div>
+        <div class="market-first-use" hidden><span>Highlight matching listings.</span><button class="desktop-close" type="button" onclick="dismissMarketHint('adurite')" aria-label="Dismiss Adurite Helper tip"></button></div>
       </div>
       <div class="service-head">
         <div class="statline" id="dealsStat" role="status"></div>
@@ -1174,81 +1161,88 @@ try{
     </div>
   </section>
 
+  <dialog id="extensionsDialog" aria-labelledby="extensionsTitle">
+    <div class="desktop-heading">
+      <h2 id="extensionsTitle" tabindex="-1" autofocus>Extensions</h2>
+      <button type="button" class="desktop-close" aria-label="Close extensions" onclick="$('extensionsDialog').close()"></button>
+    </div>
+    <article class="extension-row" id="marketExtension-catalog">
+      <button class="extension-toggle" type="button" aria-expanded="false" aria-controls="catalogSetup" onclick="toggleExtensionSetup(this)">
+        Catalog
+        <span class="extension-status" data-extension="catalog" role="status">Checking&hellip;</span>
+      </button>
+      <div class="extension-setup" id="catalogSetup" hidden>
+        <p class="hint" id="catalogConnectionHelp">Import items into Deals.</p>
+        <p class="hint" id="catalogLastExport" hidden></p>
+        <div class="extension-links">
+          <a href="https://limdex.app/extensions#catalog" target="_blank" rel="noopener noreferrer">Get extension</a>
+          <a href="https://limdex.app/docs-catalog#catalog-import" target="_blank" rel="noopener noreferrer">Watch guide</a>
+          <a href="https://limdex.app/docs-catalog#catalog-repair" target="_blank" rel="noopener noreferrer">Repair installation</a>
+          <a href="https://limdex.app/downloads#catalog" target="_blank" rel="noopener noreferrer">Check for updates</a>
+        </div>
+        <details class="market-legacy-connector">
+          <summary>Older Market-only connector</summary>
+          <p class="hint">For older editions with <b>Send to Market</b>.</p>
+          <label>Browser <select id="catalogBrowser" onchange="$('catalogConnectorStatus').textContent=''">
+            <option value="chrome">Chrome</option><option value="firefox">Firefox</option>
+          </select></label>
+          <button class="btn" type="button" onclick="configureCatalog(true)">Enable connector</button>
+          <button class="btn" type="button" onclick="configureCatalog(false)">Remove connector</button>
+          <p id="catalogConnectorStatus" class="hint" role="status"></p>
+        </details>
+      </div>
+    </article>
+    <article class="extension-row" id="marketExtension-adurite">
+      <button class="extension-toggle" type="button" aria-expanded="false" aria-controls="aduriteSetup" onclick="toggleExtensionSetup(this)">
+        Adurite Helper
+        <span class="extension-status" data-extension="adurite" role="status">Checking&hellip;</span>
+      </button>
+      <div class="extension-setup" id="aduriteSetup" hidden>
+        <label class="check"><input type="checkbox" id="s_adurite_helper_auto" checked><span>Use Adurite Helper when connected</span></label>
+        <p class="hint" id="aduriteConnectionHelp">Open alerts in Chrome to highlight matching listings.</p>
+        <div class="extension-links">
+          <a href="https://limdex.app/extensions#adurite-helper" target="_blank" rel="noopener noreferrer">Get extension</a>
+          <a id="marketSampleAlert" href="https://limdex.app/docs-adurite#adurite-helper-guide" target="_blank" rel="noopener noreferrer">Watch sample alert</a>
+          <a href="https://limdex.app/docs-adurite#adurite-troubleshooting" target="_blank" rel="noopener noreferrer">Troubleshoot</a>
+          <a href="https://limdex.app/downloads#adurite-helper" target="_blank" rel="noopener noreferrer">Check for updates</a>
+        </div>
+        <div id="helperSave">
+          <button type="button" class="btn btn-primary" id="saveHelper" onclick="saveHelperPreference()" disabled>Save changes</button>
+          <span id="helperSaveStatus" role="status"></span>
+        </div>
+      </div>
+    </article>
+    <article class="extension-row" id="marketExtension-credentials">
+      <button class="extension-toggle" type="button" aria-expanded="false" aria-controls="credentialsSetup" aria-label="Credential Sync setup and status" aria-describedby="credentialsStatus" onclick="toggleExtensionSetup(this)">
+        Credential Sync
+        <span class="extension-status" data-extension="credentials" id="credentialsStatus" role="status">Checking&hellip;</span>
+      </button>
+      <div class="extension-setup" id="credentialsSetup" hidden>
+        <p class="hint" id="credentialsConnectionHelp">Open Chrome with Credential Sync enabled.</p>
+        <p class="hint" id="credentialsLastSync" hidden></p>
+        <div class="extension-links">
+          <a id="credentialsExtensionLink" href="https://limdex.app/extensions#credential-sync" target="_blank" rel="noopener noreferrer">Get extension</a>
+          <a href="https://limdex.app/docs-credential-sync#credential-sync-guide" target="_blank" rel="noopener noreferrer" onclick="reMaskSettings()">Watch guide</a>
+          <a href="https://limdex.app/docs-credential-sync#credential-sync-repair" target="_blank" rel="noopener noreferrer">Repair installation</a>
+        </div>
+      </div>
+    </article>
+    <details class="market-diagnostics extension-footer" id="marketDiagnostics">
+      <summary>Diagnostics</summary>
+      <pre id="marketDiagnosticsPreview" aria-label="Diagnostics preview" tabindex="0"></pre>
+      <button class="btn" type="button" id="marketCopyDiagnostics" onclick="copyMarketDiagnostics()">Copy diagnostics</button>
+      <span class="hint" id="marketDiagnosticsStatus" role="status"></span>
+    </details>
+  </dialog>
+
   <!-- ============ SETTINGS (header overlay) ============ -->
   <div class="modal-back" id="settingsOverlay">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="modal-top"><h2 id="settingsTitle">Settings</h2>
-        <button class="btn btn-ghost" type="button" onclick="reopenMarketNotes()">What&rsquo;s New</button>
+        <button class="btn btn-ghost" type="button" data-open-release onclick="reopenMarketNotes()">What's New</button>
         <button id="updateCheck" type="button" hidden aria-haspopup="dialog" aria-controls="updateDialog">Check for updates</button>
       </div>
       <div id="tab-settings">
-    <details class="setgroup" id="extensionsGroup">
-      <summary>Extensions</summary>
-      <article class="extension-row" id="marketExtension-catalog">
-        <div><strong>Catalog</strong><p class="hint">Review exported Catalog items before loading them into Deals.</p></div>
-        <span class="extension-status" data-extension="catalog" role="status" aria-label="Catalog connection">Checking&hellip;</span>
-        <button class="btn" type="button" aria-label="Set up Catalog" aria-expanded="false" aria-controls="catalogSetup" onclick="toggleExtensionSetup(this)">Manage</button>
-        <div class="extension-setup" id="catalogSetup" hidden>
-          <p class="hint" id="catalogConnectionHelp">Complete Catalog Setup, then open Catalog in Chrome or Firefox to check the connection.</p>
-          <p class="hint" id="catalogLastExport" hidden></p>
-          <div class="market-extension-links">
-            <a href="https://limdex.app/extensions#catalog" target="_blank" rel="noopener noreferrer">Get extension</a>
-            <a href="https://limdex.app/docs-catalog#catalog-import" target="_blank" rel="noopener noreferrer">Watch guide</a>
-            <a href="https://limdex.app/docs-catalog#catalog-repair" target="_blank" rel="noopener noreferrer">Repair installation</a>
-            <a href="https://limdex.app/downloads#catalog" target="_blank" rel="noopener noreferrer">Check for updates</a>
-          </div>
-          <details class="market-legacy-connector">
-            <summary>Older Market-only connector</summary>
-            <p class="hint">Use this connector for editions with <b>Send to Market</b>. For <b>Export to Limdex</b>, use Catalog Setup.</p>
-            <label>Browser <select id="catalogBrowser" onchange="$('catalogConnectorStatus').textContent=''">
-              <option value="chrome">Chrome</option><option value="firefox">Firefox</option>
-            </select></label>
-            <button class="btn" type="button" onclick="configureCatalog(true)">Enable connector</button>
-            <button class="btn" type="button" onclick="configureCatalog(false)">Remove connector</button>
-            <p id="catalogConnectorStatus" class="hint" role="status"></p>
-          </details>
-        </div>
-      </article>
-      <article class="extension-row" id="marketExtension-adurite">
-        <div><strong>Adurite Helper</strong><p class="hint">Highlight a matching Adurite listing from a new Deals alert.</p></div>
-        <span class="extension-status" data-extension="adurite" role="status" aria-label="Adurite Helper connection">Checking&hellip;</span>
-        <button class="btn" type="button" aria-label="Set up Adurite Helper" aria-expanded="false" aria-controls="aduriteSetup" onclick="toggleExtensionSetup(this)">Manage</button>
-        <div class="extension-setup" id="aduriteSetup" hidden>
-          <label class="check"><input type="checkbox" id="s_adurite_helper_auto" checked><span>Use Adurite Helper when connected</span></label>
-          <p class="hint" id="aduriteConnectionHelp">Keep Chrome open with the helper enabled. Open new alerts in that Chrome profile.</p>
-          <div class="market-extension-links">
-            <a href="https://limdex.app/extensions#adurite-helper" target="_blank" rel="noopener noreferrer">Get extension</a>
-            <a href="https://limdex.app/docs-adurite#adurite-troubleshooting" target="_blank" rel="noopener noreferrer">Browser troubleshooting</a>
-            <a href="https://limdex.app/downloads#adurite-helper" target="_blank" rel="noopener noreferrer">Check for updates</a>
-          </div>
-          <details class="market-helper-sample"><summary>Sample alert</summary>
-            <p class="hint">The guide uses a fictional $12.50 listing to show how alert links work.</p>
-            <a id="marketSampleAlert" href="https://limdex.app/docs-adurite#adurite-helper-guide" target="_blank" rel="noopener noreferrer">Watch the sample alert</a>
-          </details>
-        </div>
-      </article>
-      <article class="extension-row" id="marketExtension-credentials">
-        <div><strong>Credential Sync</strong><p class="hint">Use your Chrome sign-ins in Market.</p></div>
-        <span class="extension-status" data-extension="credentials" role="status" aria-label="Credential Sync connection">Checking&hellip;</span>
-        <button class="btn" type="button" aria-label="Credential Sync setup and status" aria-expanded="false" aria-controls="credentialsSetup" onclick="toggleExtensionSetup(this)">Manage</button>
-        <div class="extension-setup" id="credentialsSetup" hidden>
-          <p class="hint" id="credentialsConnectionHelp">Open Chrome with Credential Sync enabled.</p>
-          <p class="hint" id="credentialsLastSync" hidden></p>
-          <div class="market-extension-links">
-            <a id="credentialsExtensionLink" href="https://limdex.app/extensions#credential-sync" target="_blank" rel="noopener noreferrer">Get extension</a>
-            <a href="https://limdex.app/docs-credential-sync#credential-sync-guide" target="_blank" rel="noopener noreferrer" onclick="reMaskSettings()">Watch guide</a>
-            <a href="https://limdex.app/docs-credential-sync#credential-sync-repair" target="_blank" rel="noopener noreferrer">Repair installation</a>
-          </div>
-        </div>
-      </article>
-      <details class="market-diagnostics" id="marketDiagnostics">
-        <summary>Extension troubleshooting</summary>
-        <p class="hint">Copy these connection checks to share with support.</p>
-        <pre id="marketDiagnosticsPreview" aria-label="Diagnostics preview" tabindex="0"></pre>
-        <button class="btn" type="button" id="marketCopyDiagnostics" onclick="copyMarketDiagnostics()">Copy diagnostics</button>
-        <span class="hint" id="marketDiagnosticsStatus" role="status"></span>
-      </details>
-    </details>
     <details class="setgroup">
       <summary>General</summary>
       <div class="field"><label class="check"><input type="checkbox" id="s_debug"><span>Debug logging</span></label></div>
@@ -1274,7 +1268,7 @@ try{
       <div class="market-context" data-market-context="credentials">
         <button class="btn" id="marketCredentialsAction" type="button" onclick="openExtensions('credentials')">Set up Credential Sync</button>
         <a href="https://limdex.app/docs-credential-sync#credential-sync-guide" target="_blank" rel="noopener noreferrer" onclick="reMaskSettings()">Watch guide</a>
-        <div class="market-first-use" hidden><span>Use your Chrome sign-ins for Roblox, Rolimons, RoUtility and Adurite in Market.</span><button class="btn btn-ghost" type="button" onclick="dismissMarketHint('credentials')" aria-label="Dismiss Credential Sync tip">Dismiss</button></div>
+        <div class="market-first-use" hidden><span>Use your Chrome sign-ins.</span><button class="desktop-close" type="button" onclick="dismissMarketHint('credentials')" aria-label="Dismiss Credential Sync tip"></button></div>
       </div>
       <div class="field"><label for="s_roblox_cookie">Roblox session</label>
         <input type="password" id="s_roblox_cookie" data-reveal-only readonly autocomplete="off">
@@ -2065,6 +2059,7 @@ async function loadCfg(){
   blacklistPicker.load(A.blacklist_ids || []);
   $("s_adurite_channel_id").value = A.channel_id || "";
   $("s_adurite_helper_auto").checked = A.helper_auto !== false;
+  updateHelperSave();
   renderPayToggles(A.payment_toggles || {});
   // discord sender
   $("s_discord_token").value = D.token || "";
@@ -2220,7 +2215,7 @@ async function saveCfg(section){
   const changed = settingsFields?.filter((el, i)=>savedDraft[i] !== baseline[i]);
   // Save these settings without resubmitting unrelated sessions or bot tokens.
   const isolatedFields = {
-    s_adurite_helper_auto:["adurite","helper_auto"], s_blacklist_ids:["adurite","blacklist_ids"],
+    s_blacklist_ids:["adurite","blacklist_ids"],
     s_ping_wanted:["app","ping_wanted"], s_ping_generic:["app","ping_generic"],
     s_discord_user_id:["app","discord_user_id"], s_bot_token:["app","bot_token"],
     s_discord_token:["discord_sender","token"], s_roli_verification:["poster","roli_verification"],
@@ -2277,7 +2272,6 @@ async function saveCfg(section){
            ping_generic: $("s_ping_generic").checked,
            debug: $("s_debug").checked, ui_mode: $("s_ui_mode").checked},
        adurite:{cookies,
-                helper_auto: $("s_adurite_helper_auto").checked,
                 ...(changed.includes($("s_blacklist_ids")) ? {blacklist_ids: blacklistPicker.ids()} : {}),
                channel_id: $("s_adurite_channel_id").value.trim()},
       discord_sender:{token: $("s_discord_token").value.trim()},
@@ -3729,7 +3723,7 @@ function renderStagedPane(){
         ? emptyState("No Matches in the Staged Set", "", '<button class="btn" onclick="stagedFilterClear()">Clear Filter</button>')
         : catalogStaged || Object.keys(stagedInfo.filters || {}).length
           ? emptyState("Saved Catalog export", hasFilters ? "Load filters to apply your export." : "Select Import from Catalog to review your export.")
-          : emptyState("Nothing staged", "Choose Export to Limdex in Catalog, then use Import from Catalog here.")));
+          : emptyState("Nothing staged", "Choose Export to Limdex in Catalog.")));
   syncClearBtns();
 }
 
@@ -6104,7 +6098,27 @@ function toggleExtensionSetup(button){
   const panel = $(button.getAttribute("aria-controls"));
   panel.hidden = !panel.hidden;
   button.setAttribute("aria-expanded", String(!panel.hidden));
-  if(!panel.hidden) panel.scrollIntoView({block:"nearest"});
+  if(!panel.hidden) button.closest("article").scrollIntoView({block:"nearest"});
+}
+function updateHelperSave(){
+  $("saveHelper").disabled = $("s_adurite_helper_auto").checked === (cfg?.adurite?.helper_auto !== false);
+  $("helperSaveStatus").textContent = "";
+}
+$("s_adurite_helper_auto").addEventListener("change", updateHelperSave);
+async function saveHelperPreference(){
+  const toggle = $("s_adurite_helper_auto");
+  if(!cfgLoaded || toggle.disabled) return;
+  $("saveHelper").disabled = toggle.disabled = true;
+  try {
+    const response = await fetch("/api/config", {method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({adurite:{helper_auto:toggle.checked}})});
+    if(!response.ok) throw new Error();
+    (cfg.adurite ??= {}).helper_auto = toggle.checked;
+    $("helperSaveStatus").textContent = "Saved.";
+  } catch {
+    $("saveHelper").disabled = false;
+    $("helperSaveStatus").textContent = "Could not save. Try again.";
+  } finally { toggle.disabled = false; }
 }
 function updateMentionField(){
   $("s_discord_user_id").closest(".field").hidden = !$("s_ping_wanted").checked && !$("s_ping_generic").checked;
@@ -6112,13 +6126,19 @@ function updateMentionField(){
 for(const id of ["s_ping_wanted","s_ping_generic"]) $(id).addEventListener("change",updateMentionField);
 let extensionHighlightTimer;
 function openExtensions(name){
-  if(!$("settingsOverlay").classList.contains("open")) openSettings();
   reMaskSettings();
   pollExtensions();
-  $("extensionsGroup").open = true;
+  const dialog = $("extensionsDialog");
+  if(!dialog.open){
+    for(const button of dialog.querySelectorAll('[aria-expanded="true"]')) toggleExtensionSetup(button);
+    for(const details of dialog.querySelectorAll("details")) details.open = false;
+    $("helperSaveStatus").textContent = "";
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  for(const row of dialog.querySelectorAll(".extension-row")) row.classList.remove("is-highlighted");
   const card = $("marketExtension-" + name);
-  if(!card){ $("extensionsGroup").querySelector("summary").focus(); return; }
-  for(const row of $("extensionsGroup").querySelectorAll(".extension-row")) row.classList.remove("is-highlighted");
+  if(!card){ $("extensionsTitle").focus(); return; }
   const control = card.querySelector("[aria-controls]");
   if(control.getAttribute("aria-expanded") === "false") toggleExtensionSetup(control);
   control.focus({preventScroll:true});
@@ -6127,6 +6147,11 @@ function openExtensions(name){
   clearTimeout(extensionHighlightTimer);
   extensionHighlightTimer = setTimeout(()=>card.classList.remove("is-highlighted"), 2400);
 }
+$("extensionsDialog").addEventListener("click", event=>{
+  if(event.target !== $("extensionsDialog")) return;
+  const box = event.target.getBoundingClientRect();
+  if(event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) event.target.close();
+});
 function openSettings(){
   reMaskSettings();
   window.DiscordNotifications?.mount($("discordSettings"));
@@ -6134,13 +6159,17 @@ function openSettings(){
   $("roliCreds").open = false;
   $("settingsOverlay").classList.add("open");
   document.querySelectorAll("#tab-settings .setgroup").forEach(group=>group.open=false);
-  document.querySelectorAll('#extensionsGroup [aria-expanded="true"]').forEach(toggleExtensionSetup);
   $("tab-settings").scrollTop = 0;
   $("settingsTitle").setAttribute("tabindex","-1");
   $("settingsTitle").focus();
   pollExtensions();
 }
 function closeSettings(){
+  if(!$("settingsOverlay").classList.contains("open")) return;
+  if($("settingsOverlay").contains($("marketWhatsNew"))){
+    $("marketWhatsNew").hidden = true;
+    document.querySelector("main").prepend($("marketWhatsNew"));
+  }
   window.DiscordNotifications?.close();
   reMaskSettings();
   $("settingsOverlay").classList.remove("open");
@@ -6181,7 +6210,7 @@ $("settingsOverlay").addEventListener("keydown", event=>{
     });
   });
   document.addEventListener("keydown", function(e){
-    if(e.key === "Escape") closeTop();
+    if(e.key === "Escape" && !document.querySelector("dialog[open]")) closeTop();
   });
 })();
 // ---- tray entry points -----------------------------------------------------

@@ -34,9 +34,9 @@ function drawMarketExtensionActions(){
   const newerExport = catalogPreviewFrozen && latestCatalogPreview && latestCatalogPreview !== stagedInfo;
   const droppedExport = catalogPreviewFrozen && !latestCatalogPreview && !catalogStaged && !!stagedInfo.ids?.length;
   const message = [
-    newerExport ? "A newer export is available. Select Import from Catalog to review it." : "",
-    droppedExport ? "The latest export is unavailable. You can still use the items already in this preview." : "",
-    marketExportError ? (catalogStaged ? "The latest export failed. The previous export is available. Retry in Catalog." : "The export failed. Fix the issue in Catalog and export again.") : ""
+    newerExport ? "A newer export is available. Import to review it." : "",
+    droppedExport ? "Export unavailable. You can still use this preview." : "",
+    marketExportError ? (catalogStaged ? "The latest export failed. Showing the previous export." : "The export failed. Fix the issue in Catalog and export again.") : ""
   ].filter(Boolean).join(" ");
   if(state.textContent !== message) state.textContent = message;
   state.hidden = !message;
@@ -66,22 +66,22 @@ function drawMarketExtensionStatus(status){
     diagnostics.push(labels[name] + ": " + label);
   }
   $("catalogConnectionHelp").textContent = marketExtensionStates.catalog === "Ready"
-    ? "The Catalog Setup connection passed its latest check."
+    ? "Import Catalog items into Deals."
     : status?.catalogReady || status?.catalogFirefoxReady
-      ? "The older Market connector is enabled. Export from Catalog to check staging."
-      : "Open Catalog to check its connection. If it cannot connect, run Catalog Setup or repair the existing installation.";
+      ? "Export from Catalog to test the older connector."
+      : "Open Catalog to connect. If that fails, run Catalog Setup.";
   const lastExport = $("catalogLastExport");
   if(status){
     const saved = status.lastExportAt;
     lastExport.hidden = !Number.isInteger(saved) || saved <= 0 || saved >= 253402300800;
-    lastExport.textContent = lastExport.hidden ? "" : "Last successful export " + new Date(saved * 1000).toLocaleString();
+    lastExport.textContent = lastExport.hidden ? "" : "Last export " + new Date(saved * 1000).toLocaleString();
   }
   if(status) marketExportError = ["INVALID_EXPORT", "SAVE_FAILED"].includes(status.exportError) ? status.exportError : null;
   const credentials = marketExtensionStates.credentials;
   const help = {
-    "Ready": "Open Credential Sync in Chrome to manage your services.",
-    "Detected": "Open Credential Sync in Chrome and select Check connection. If Market is missing, review its location in Limdex Setup.",
-    "Waiting for Chrome": "Open the Chrome profile where Credential Sync is enabled. If detection still fails, check the installation.",
+    "Ready": "Manage sync in Chrome.",
+    "Detected": "Check the connection in Chrome. If Market is missing, run Setup.",
+    "Waiting for Chrome": "Open Chrome with Credential Sync enabled.",
     "Check unavailable": "Reopen Extensions to retry the status check."
   }[credentials];
   if($("credentialsConnectionHelp").textContent !== help) $("credentialsConnectionHelp").textContent = help;
@@ -98,7 +98,7 @@ function drawMarketExtensionStatus(status){
     }
     const lastSync = $("credentialsLastSync");
     lastSync.hidden = latest === undefined;
-    lastSync.textContent = lastSync.hidden ? "" : "Last successful sync to Market " + new Date(latest * 1000).toLocaleString() + " (" + service + ")";
+    lastSync.textContent = lastSync.hidden ? "" : "Last sync " + new Date(latest * 1000).toLocaleString() + " (" + service + ")";
   }
   if(marketExportError) diagnostics.push("Catalog export: " + marketExportError);
   marketDiagnosticsText = diagnostics.join("\n");
@@ -149,13 +149,15 @@ function initializeMarketNotes(){
 
 function dismissMarketNotes(){
   const notes = $("marketWhatsNew");
+  const focused = notes.contains(document.activeElement);
   notes.hidden = true;
+  if(focused) (notes.closest("#settingsOverlay")?.querySelector("[data-open-release]") || $("settingsBtn")).focus();
   try { localStorage.setItem("market-release-" + notes.dataset.version, "dismissed"); } catch {}
   fetch("/api/release-notes/dismiss", {method:"POST"}).catch(()=>{});
 }
 
 function reopenMarketNotes(){
-  closeSettings();
+  if($("settingsOverlay").classList.contains("open")) $("tab-settings").before($("marketWhatsNew"));
   $("marketWhatsNew").hidden = false;
   $("marketWhatsNewTitle").focus();
   $("marketWhatsNew").scrollIntoView({block:"nearest"});

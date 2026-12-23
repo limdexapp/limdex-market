@@ -386,12 +386,6 @@
     color:var(--text);border:0;padding:3px;cursor:pointer;font:inherit}
   .ddsel-item .btn{padding:6px 12px;background:var(--panel2);border:1px solid var(--line-strong);border-radius:6px;min-height:30px}
   .dcrow:has(.has-alt) .panel{padding-block:8px}
-  .staged-actions{margin-bottom:8px}
-  #appExportHint:empty{display:none}
-  @media(max-width:380px){
-    .staged-actions{display:grid;grid-template-columns:1fr auto}
-    #btn-load-app-export,#appExportHint{grid-column:1/-1}
-  }
   #stagedCell{max-height:408px;overflow:auto;align-content:start}
   .ddsel-ico{flex:none;border:0;background:transparent;color:var(--dim);cursor:pointer;
     font:inherit;font-size:13px;line-height:1;padding:3px 5px;border-radius:3px}
@@ -680,7 +674,6 @@
   #snipePanel .subtabs button:hover{background:var(--panel2);color:var(--text)}
   #snipePanel .subtabs button.on{background:var(--panel2);color:var(--text);box-shadow:inset 0 -2px var(--action-primary)}
   #snipePanel .subtab{padding:16px 0}
-  #snipePanel #stagedTabCount{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:0 4px;font-size:11px;line-height:16px}
   .setgroup>summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0;padding:2px 0}
   .setgroup>summary::-webkit-details-marker{display:none}
   .setgroup>summary::after{content:"\25BE";color:var(--dim);font-size:12px;transition:transform var(--dur-fast) var(--ease-out)}
@@ -742,22 +735,26 @@
   #snipePanel .staged-actions:has(~ #stagedSearchRow[hidden]){justify-content:center;padding:10px 0}
   #stagedSearchRow:not([hidden]){margin-top:12px}
   #stagedSearchRow input{min-width:100px}
-  #stagedPages{max-width:100%;flex:0 1 auto}
-  #stagedPages[hidden]{display:none}
-  #exportMetadata{padding:10px 12px;background:var(--panel);border-radius:7px;margin-top:8px;font-size:13px}
-  #exportMetadata[hidden],#stagedDetails[hidden],#snipePanel [role=tab][hidden]{display:none}
+  #snipePanel .staged-actions button[aria-busy=true]{cursor:progress;position:relative;color:transparent}
+  .staged-actions [aria-busy=true]::after{content:"";position:absolute;inset:0;margin:auto;width:15px;height:15px;border:2px solid var(--on-fill);border-right-color:transparent;border-radius:50%;animation:catalog-spin .65s linear infinite}
+  #btn-run-export-filters[aria-busy=true]::after{border-color:var(--text);border-right-color:transparent}
+  @keyframes catalog-spin{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){.staged-actions [aria-busy=true]::after{animation:none}}
+  @media(max-width:460px){
+    #snipePanel .staged-actions{gap:6px}
+    #snipePanel .staged-actions .btn:not(.clear-targets){padding-inline:9px;font-size:13px}
+  }
+  #helperPrompt{position:relative;margin-left:9px}
+  #helperPrompt .desktop-close{position:absolute;left:-9px;top:-9px;width:21px;height:21px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:50%;box-shadow:0 1px 3px #0002}
+  #helperPrompt .desktop-close::before{width:9px;height:9px}
+  #helperPrompt .desktop-close:hover{background:var(--panel)}
+  #helperTip{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);width:min(214px,60vw);background:var(--text);color:var(--bg);font:13px/1.4 var(--sans);border-radius:7px;box-shadow:0 3px 12px #0003;padding:8px 10px;pointer-events:none;visibility:hidden;z-index:5}
+  #marketHelperAction:is(:hover,:focus-visible) ~ #helperTip{visibility:visible}
   .black-search-row{display:flex;align-items:center;gap:8px}
   .black-search-row input{flex:1;min-width:0}
   .black-search-row button{flex:none}
-  #appExportHint{color:var(--muted)}
-  #extensionsDialog details{background:transparent;padding:0;border:0;margin:12px 0 0}
-  #extensionsDialog summary{font:inherit;color:var(--muted);cursor:pointer}
-  #extensionsDialog details[open] summary{margin-bottom:8px}
   #extensionsDialog .check{display:flex;align-items:center;gap:8px;margin:0 0 8px;color:var(--text)}
-  #extensionsDialog .market-legacy-connector :is(button,select){margin:3px 0;max-width:100%}
   #extensionsDialog .check input{width:16px;height:16px;accent-color:var(--action-primary)}
-  #helperSave{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
-  #catalogExportStatus{margin:4px 0 8px}
   @media(max-width:680px){ #settingsOverlay .modal{padding:14px}}
 
   #settingsOverlay h2,#settingsOverlay h3{font-size:16px;font-weight:600}
@@ -1016,7 +1013,7 @@ try{
     <div class="panel" id="snipePanel">
       <div class="tabs subtabs" role="tablist" style="margin:0 0 10px">
         <button role="tab" data-subtab="selector" onclick="showSubTab('tab-deals','selector',this)">Item Selector</button>
-        <button role="tab" data-subtab="extension" onclick="showSubTab('tab-deals','extension',this)">Catalog <span class="countbadge" id="stagedTabCount" hidden></span></button>
+        <button role="tab" data-subtab="extension" onclick="showSubTab('tab-deals','extension',this)">Catalog</button>
         <span id="dealsMode" hidden></span>
       </div>
       <div class="subtab" data-subpane="selector">
@@ -1029,28 +1026,22 @@ try{
         <div class="invgrid" id="snipeList" style="margin-top:8px"><span class="hint">searching…</span></div>
       </div>
       <div class="subtab" data-subpane="extension">
-        <p class="hint" id="catalogExportStatus" role="status" hidden></p>
-        <span class="hint" id="exportSkipped" role="status" aria-live="polite"></span>
         <div class="row staged-actions">
-          <button class="btn btn-primary catalog-import" id="btn-load-app-export" hidden type="button" onclick="importCatalogItems()"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Import from Catalog</button>
-          <button class="btn" id="marketCatalogAction" type="button" onclick="catalogContextAction()" hidden>Review latest</button>
+          <button class="btn btn-primary catalog-import" id="btn-load-app-export" hidden type="button" onclick="importCatalogItems()"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Catalog import</button>
           <div class="setup-actions" id="catalogPrompt" hidden>
             <button class="btn btn-primary" id="catalogSetupAction" type="button" onclick="openExtensions('catalog')" aria-haspopup="dialog">Set up Catalog</button>
-            <button class="desktop-close" type="button" aria-label="Dismiss Catalog setup" onclick="dismissMarketCatalog()"></button>
           </div>
-          <button class="btn btn-primary" type="button" id="reviewCatalog" hidden onclick="restoreCatalogPreview()">Review export</button>
-          <button class="btn" id="btn-run-export-filters" hidden onclick="runExportFilters()">Load filters</button>
+          <button class="btn btn-primary" type="button" id="reviewCatalog" hidden onclick="restoreCatalogPreview()">Load export</button>
+          <button class="btn" id="btn-run-export-filters" hidden onclick="catalogAction(this, runExportFilters)">Load filters</button>
           <button class="btn btn-danger clear-targets" id="btn-clear-app-export" hidden onclick="clearMarketCatalog()" aria-label="Clear targets"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-          <button id="stagedDetails" type="button" class="btn btn-ghost selector-x" aria-label="Export information" aria-controls="exportMetadata" aria-expanded="false" title="Export information" hidden onclick="toggleExportInfo()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v2"/></svg>
-          </button>
-          <span class="hint" id="appExportHint" role="status"></span></div>
-        <div id="exportMetadata" hidden>
-          <span id="appExportInfo"></span> &middot; <span id="stagedTime"></span>
-          <div id="stagedFiltersInfo"></div>
         </div>
         <div class="row" id="stagedSearchRow" hidden><input type="text" id="stagedSearch" placeholder="Filter staged items" autocomplete="off" aria-label="Filter staged items by name, Rolimons or Routility acronym, or ID" style="flex:1"><button class="btn selector-x" onclick="stagedFilterClear()" aria-label="Clear search"><svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-          <select id="stagedPages" aria-label="Jump to staged items" hidden onchange="renderStagedPane();$('stagedCell').scrollTop=0"></select></div>
+          <nav id="stagedPager" class="catalog-paging" aria-label="Catalog pages" hidden>
+            <span class="page-status" id="stagedPageStatus" role="status"></span>
+            <button type="button" id="stagedPrev" aria-label="Previous page" onclick="changeStagedPage(-1)">&#8249;</button>
+            <button type="button" id="stagedNext" aria-label="Next page" onclick="changeStagedPage(1)">&#8250;</button>
+          </nav>
+        </div>
         <div class="invgrid" id="stagedCell" role="region" aria-label="Staged items" tabindex="0" style="margin-top:8px"></div>
       </div>
     </div>
@@ -1078,7 +1069,8 @@ try{
         <div class="statline" id="dealsStat" role="status"></div>
         <div class="row service-actions">
           <div class="setup-actions" id="helperPrompt" hidden>
-            <button class="btn btn-primary" id="marketHelperAction" type="button" onclick="openExtensions('adurite')" aria-haspopup="dialog">Get Adurite Helper</button>
+            <button class="btn btn-primary" aria-describedby="helperTip" id="marketHelperAction" type="button" onclick="openExtensions('adurite')" aria-haspopup="dialog">Get Adurite Helper</button>
+            <span id="helperTip" role="tooltip">Highlights the matching listing when you open a deal alert in Chrome.</span>
             <button class="desktop-close" type="button" data-dismiss-setup aria-label="Dismiss Adurite Helper setup"></button>
           </div>
           <button class="btn btn-ok" id="dealsStart" onclick="svc('deals','start')">Start deals</button>
@@ -1193,24 +1185,11 @@ try{
         <span class="extension-status" data-extension="catalog" role="status">Checking&hellip;</span>
       </button>
       <div class="extension-setup" id="catalogSetup" hidden>
-        <p class="hint" id="catalogConnectionHelp">Import items into Deals.</p>
-        <p class="hint" id="catalogLastExport" hidden></p>
         <div class="extension-links">
           <a href="https://limdex.app/extensions#catalog" target="_blank" rel="noopener noreferrer">Get extension</a>
-          <a href="https://limdex.app/docs-catalog#catalog-import" target="_blank" rel="noopener noreferrer">Watch guide</a>
           <a href="https://limdex.app/docs-catalog#catalog-repair" target="_blank" rel="noopener noreferrer">Repair installation</a>
           <a href="https://limdex.app/downloads#catalog" target="_blank" rel="noopener noreferrer">Check for updates</a>
         </div>
-        <details class="market-legacy-connector">
-          <summary>Older Market-only connector</summary>
-          <p class="hint">For older editions with <b>Send to Market</b>.</p>
-          <label>Browser <select id="catalogBrowser" onchange="$('catalogConnectorStatus').textContent=''">
-            <option value="chrome">Chrome</option><option value="firefox">Firefox</option>
-          </select></label>
-          <button class="btn" type="button" onclick="configureCatalog(true)">Enable connector</button>
-          <button class="btn" type="button" onclick="configureCatalog(false)">Remove connector</button>
-          <p id="catalogConnectorStatus" class="hint" role="status"></p>
-        </details>
       </div>
     </article>
     <article class="extension-row" id="marketExtension-adurite">
@@ -1219,17 +1198,10 @@ try{
         <span class="extension-status" data-extension="adurite" role="status">Checking&hellip;</span>
       </button>
       <div class="extension-setup" id="aduriteSetup" hidden>
-        <label class="check"><input type="checkbox" id="s_adurite_helper_auto" checked><span>Use Adurite Helper when connected</span></label>
-        <p class="hint" id="aduriteConnectionHelp">Open alerts in Chrome to highlight matching listings.</p>
+        <label class="check"><input type="checkbox" id="s_adurite_helper_auto" checked><span>Highlight matching listings in deal alerts</span></label>
         <div class="extension-links">
           <a href="https://limdex.app/extensions#adurite-helper" target="_blank" rel="noopener noreferrer">Get extension</a>
-          <a id="marketSampleAlert" href="https://limdex.app/docs-adurite#adurite-helper-guide" target="_blank" rel="noopener noreferrer">Watch sample alert</a>
-          <a href="https://limdex.app/docs-adurite#adurite-troubleshooting" target="_blank" rel="noopener noreferrer">Troubleshoot</a>
           <a href="https://limdex.app/downloads#adurite-helper" target="_blank" rel="noopener noreferrer">Check for updates</a>
-        </div>
-        <div id="helperSave">
-          <button type="button" class="btn btn-primary" id="saveHelper" onclick="saveHelperPreference()" disabled>Save changes</button>
-          <span id="helperSaveStatus" role="status"></span>
         </div>
       </div>
     </article>
@@ -1239,11 +1211,8 @@ try{
         <span class="extension-status" data-extension="credentials" id="credentialsStatus" role="status">Checking&hellip;</span>
       </button>
       <div class="extension-setup" id="credentialsSetup" hidden>
-        <p class="hint" id="credentialsConnectionHelp">Open Chrome with Credential Sync enabled.</p>
-        <p class="hint" id="credentialsLastSync" hidden></p>
         <div class="extension-links">
           <a id="credentialsExtensionLink" href="https://limdex.app/extensions#credential-sync" target="_blank" rel="noopener noreferrer">Get extension</a>
-          <a href="https://limdex.app/docs-credential-sync#credential-sync-guide" target="_blank" rel="noopener noreferrer" onclick="reMaskSettings()">Watch guide</a>
           <a href="https://limdex.app/docs-credential-sync#credential-sync-repair" target="_blank" rel="noopener noreferrer">Repair installation</a>
         </div>
       </div>
@@ -1965,7 +1934,6 @@ function showSubTab(tab, name, btn){
     btn.classList.add("on");
     btn.setAttribute("aria-selected","true");
   }
-  if(tab === "tab-deals" && name === "extension" && !wasOn && stagedInfo.ids?.length) catalogPreviewFrozen = true;
 }
 
 document.querySelectorAll('[role="tablist"]').forEach(list=>{
@@ -2070,8 +2038,6 @@ async function loadCfg(){
   $("a_public_uaid_only").checked = A.public_uaid_only === true;
   snipeSel = new Set((A.snipe_item_ids || []).map(String));
   extLoaded = new Set((A.ext_loaded_ids || []).map(String));
-  stagedInfo = A.pending_app_export || { ids: [], saved_at: null };
-  renderStagedFilters();
   renderSnipeStats();
   renderStagedPane();
   resolveStagedThumbs();
@@ -2079,7 +2045,6 @@ async function loadCfg(){
   blacklistPicker.load(A.blacklist_ids || []);
   $("s_adurite_channel_id").value = A.channel_id || "";
   $("s_adurite_helper_auto").checked = A.helper_auto !== false;
-  updateHelperSave();
   renderPayToggles(A.payment_toggles || {});
   // discord sender
   $("s_discord_token").value = D.token || "";
@@ -2140,7 +2105,7 @@ async function loadCfg(){
   if(st && !st.dataset.wired){
     st.dataset.wired = "1";
     st.addEventListener("input", ()=>{
-      $("stagedPages").selectedIndex = 0;
+      stagedPage = 0;
       clearTimeout(stagedTimer);
       stagedTimer = setTimeout(renderStagedPane, 250);
     });
@@ -3458,17 +3423,7 @@ const SNIPE_CAP = 21;
 
 // The optional Chrome helpers report their presence to Market. Connection
 // does not imply that a Windows host is registered or that sync is enabled.
-async function configureCatalog(enabled){
-  const status = $("catalogConnectorStatus");
-  try {
-    const browser = $("catalogBrowser").value;
-    const reply = await window.pywebview.api.configure_catalog(enabled, browser);
-    if ($("catalogBrowser").value === browser) status.textContent = reply;
-  } catch {
-    status.textContent = "Open Settings in the installed Market app to change the connector.";
-  }
-}
-
+let stagedPage = 0;
 let catalogConnected = false, catalogStaged = false, checkingExtensions = false;
 function syncCatalogTab(){
   drawMarketExtensionActions();
@@ -3476,12 +3431,10 @@ function syncCatalogTab(){
 
 let previewRevision = "";
 function updateStagedPreview(preview){
-  $("appExportHint").textContent = "";
   $("stagedSearch").value = "";
-  $("stagedPages").selectedIndex = 0;
+  stagedPage = 0;
   $("stagedCell").scrollTop = 0;
   stagedInfo = preview;
-  renderStagedFilters();
   renderStagedPane();
   resolveStagedThumbs();
 }
@@ -3508,31 +3461,28 @@ async function readMarketExtensions(){
   }
   if(status){
     catalogConnected = status.catalogConnection === true;
-    const hadExport = catalogStaged;
-    catalogStaged = status.staged === true;
-    if(status.revision && status.revision !== previewRevision && status.preview){
+    marketExportError = status.exportError || null;
+    catalogStaged = status.staged === true && !marketExportError;
+    if(catalogStaged && status.revision && status.revision !== previewRevision && status.preview){
       previewRevision = status.revision;
       latestCatalogPreview = status.preview;
-      hiddenMarketPreview = null;
-      CatalogReview.observe(previewRevision);
-      if(!catalogPreviewFrozen){
-        updateStagedPreview(status.preview);
-        catalogPreviewFrozen = document.querySelector('[data-subpane="extension"]').classList.contains("on");
-      }
-    }else if(status.staged === false){
+      previewHidden = false;
+      updateStagedPreview(latestCatalogPreview);
+    }else if(!catalogStaged || !status.revision || status.revision !== previewRevision){
       previewRevision = "";
       latestCatalogPreview = null;
-      hiddenMarketPreview = null;
-      if(hadExport && !catalogPreviewFrozen) updateStagedPreview({ids: [], saved_at: null});
+      previewHidden = false;
+      if(stagedInfo.ids?.length || stagedInfo.filters) updateStagedPreview({ids:[]});
     }
-    if(hadExport !== catalogStaged) renderStagedPane();
+    CatalogReview.observe(previewRevision);
   }
   drawMarketExtensionStatus(status);
   syncCatalogTab();
+  return status;
 }
 
 function stagedFilterClear(){
-  $("stagedPages").selectedIndex = 0;
+  stagedPage = 0;
   const inp = $("stagedSearch");
   if(inp) inp.value = "";
   renderStagedPane();
@@ -3637,23 +3587,6 @@ function toggleSnipe(id, el){
   persistSel();
 }
 
-function stagedAgeText(){
-  const t = stagedInfo.saved_at;
-  const d = new Date(t * 1000);
-  if(typeof t !== "number" || !isFinite(t) || t <= 0 || isNaN(d.getTime()))
-    return "Export age unknown";
-  const rtf = new Intl.RelativeTimeFormat(undefined, {numeric: "auto"});
-  const s = Math.round((Date.now() - t * 1000) / 1000);
-  for(const [sec, unit] of [[86400,"day"],[3600,"hour"],[60,"minute"],[1,"second"]]){
-    if(Math.abs(s) >= sec)
-      return d.toLocaleString() + " (" + rtf.format(-Math.trunc(s / sec), unit) + ")";
-  }
-  return d.toLocaleString() + " (just now)";
-}
-function stagedStatText(){
-  const n = (stagedInfo.ids || []).length;
-  return n ? `${n} item${n !== 1 ? "s" : ""} staged` : "";
-}
 function renderDealsMode(){
   const el = $("dealsMode");
   if(!el) return;
@@ -3664,77 +3597,6 @@ function renderDealsMode(){
     ? `${ids.length} active target${ids.length === 1 ? "" : "s"}`
     : "Value window";
   if(el.textContent !== text) el.textContent = text;
-}
-
-// Human-readable one-liner of the staged export filters (the raw rcf_*
-// snapshot the extension popup sent along with the ids).
-function stagedFiltersText(){
-  const f = stagedInfo.filters;
-  if(!f || typeof f !== "object") return null;
-  const parts = [];
-  const range = (minKey, maxKey, fmt) => {
-    const lo = f[minKey], hi = f[maxKey];
-    if(lo || hi) parts.push(fmt(lo, hi));
-  };
-  range("rcf_native_txt_filter-value-min", "rcf_native_txt_filter-value-max",
-        (a,b)=>`value ${a?fmtVal(+a):"…"}–${b?fmtVal(+b):"…"}`);
-  range("rcf_native_txt_filter-rap-min", "rcf_native_txt_filter-rap-max",
-        (a,b)=>`RAP ${a?fmtVal(+a):"…"}–${b?fmtVal(+b):"…"}`);
-  range("rcf_native_txt_filter-best-price-min", "rcf_native_txt_filter-best-price-max",
-        (a,b)=>`best price ${a?fmtVal(+a):"…"}–${b?fmtVal(+b):"…"}`);
-  range("rcf_premium_min", "rcf_premium_max",
-        (a,b)=>`upmark ${a||"…"}–${b?b+"%":"…%"}`);
-  for(const [id,label] of [["copies","copies"],["hoarded","hoarded %"],["sellers","sellers"],["owners","owners"]]){
-    const k = "rcf_custom_"+id+"_";
-    const lo = f[k+"min"], hi = f[k+"max"];
-    if(lo || hi) parts.push(`${label} ${lo||"…"}–${hi??""}${hi?label==="hoarded %"?"%":"" :""}`.replace("–…","…").replace(/–$/,"+"));
-  }
-  let toggles = [];
-  for(const k of Object.keys(f)){
-    if(!k.startsWith("rcf_native_btn_") || f[k] !== "true") continue;
-    const s = k.slice("rcf_native_btn_filter-button-".length);
-    if(s.startsWith("demand-")) toggles.push("demand " + s.slice(7));
-    else if(s.startsWith("trend-")) toggles.push("trend " + s.slice(6));
-    else if(s === "category-only-rares") toggles.push("rares only");
-    else if(s === "category-only-projecteds") toggles.push("projecteds only");
-  }
-  if(toggles.length) parts.push(toggles.join(", "));
-  if(f.rcf_drop_enabled === "true") parts.push("drop detection");
-  let deleted = 0;
-  try{ deleted = JSON.parse(f.rcf_deleted_items || "[]").length; }catch(e){}
-  if(deleted) parts.push(deleted + " deleted");
-  return parts.join(" · ") || "no filters";
-}
-
-function renderStagedFilters(){
-  const el = $("stagedFiltersInfo");
-  if(!el) return;
-  const details=$("stagedDetails"), summary=$("appExportInfo");
-  const count=(stagedInfo.ids || []).length;
-  if(summary){
-    summary.hidden=!count;
-    summary.textContent=stagedStatText();
-    summary.title=stagedInfo.saved_at ? stagedAgeText() : "";
-  }
-  const filters = stagedFiltersText();
-  if(details) {
-    details.hidden=!count;
-    if(!count) {
-      details.setAttribute("aria-expanded","false");
-      $("exportMetadata").hidden = true;
-    }
-  }
-  $("stagedTime").textContent = count ? (stagedInfo.saved_at ? "Saved " + stagedAgeText() : "Export time unknown") : "";
-  const badge=$("stagedTabCount");
-  if(badge){
-    badge.hidden=true;
-    badge.textContent="";
-    badge.setAttribute("aria-label", `${count} staged items`);
-  }
-  const sk = $("exportSkipped");
-  if(sk) sk.textContent = "";
-  el.style.display = filters ? "" : "none";
-  if(filters) el.textContent = "Filters: " + filters;
 }
 
 // Catalog pane: staged cards filtered by the pane's search box (name,
@@ -3750,11 +3612,19 @@ function stagedMatches(){
   });
 }
 
+function changeStagedPage(delta){
+  stagedPage += delta;
+  renderStagedPane();
+  $("stagedCell").scrollTop = 0;
+}
 function renderStagedPane(){
   const hasItems = !!stagedInfo.ids?.length;
   const hasFilters = !!Object.keys(stagedInfo.filters || {}).length;
   $("stagedCell").hidden = !hasItems;
-  $("btn-run-export-filters").hidden = !hasFilters;
+  const filters = $("btn-run-export-filters");
+  filters.hidden = !hasItems && !hasFilters;
+  filters.disabled = !hasFilters;
+  filters.title = hasFilters ? "Run the exported filters again" : "This export has no filters";
   const clear = $("btn-clear-app-export");
   clear.hidden = !(hasItems || hasFilters || extLoaded.size);
   clear.title = extLoaded.size ? "Clear imported targets" : "Clear preview";
@@ -3763,16 +3633,13 @@ function renderStagedPane(){
   const el = $("stagedCell");
   if(!el) return;
   const matches = stagedMatches();
-  const pages = $("stagedPages");
-  pages.hidden = matches.length <= SNIPE_CAP;
-  if(pages.dataset.count !== String(matches.length)){
-    const options = [];
-    for(let i=0; i<matches.length; i+=SNIPE_CAP)
-      options.push(new Option((i+1)+"\u2013"+Math.min(i+SNIPE_CAP,matches.length)+" / "+matches.length));
-    pages.replaceChildren(...options);
-    pages.dataset.count = String(matches.length);
-  }
-  const offset = Math.max(0,pages.selectedIndex)*SNIPE_CAP;
+  const pages = Math.max(1,Math.ceil(matches.length/SNIPE_CAP));
+  stagedPage = Math.max(0,Math.min(stagedPage,pages-1));
+  $("stagedPager").hidden = pages === 1;
+  $("stagedPrev").disabled = !stagedPage;
+  $("stagedNext").disabled = stagedPage === pages-1;
+  $("stagedPageStatus").textContent = "Page " + (stagedPage+1) + " of " + pages;
+  const offset = stagedPage*SNIPE_CAP;
   const shown = matches.slice(offset, offset+SNIPE_CAP);
   StableDOM.render(el, shown.length
     ? shown.map(id=>{
@@ -3788,7 +3655,8 @@ function renderStagedPane(){
 // misses server-side). The visible grid is still capped at SNIPE_CAP.
 async function resolveStagedThumbs(){
   if(_resolving) return;
-  const need = (stagedInfo.ids || []).map(String).filter(id=>!snipeCache[id]);
+  const source = stagedInfo;
+  const need = (source.ids || []).map(String).filter(id=>!snipeCache[id]);
   if(!need.length) return;
   _resolving = true;
   try{
@@ -3800,8 +3668,8 @@ async function resolveStagedThumbs(){
     for(const c of (data.rows || [])) snipeCache[String(c.id)] = c;
     renderStagedPane();
     renderSnipeStats();
-  }catch{ $("appExportHint").textContent = "Could not load item images. The export is still available."; }
-  finally{ _resolving = false; }
+  }catch{ /* IDs remain searchable when artwork is unavailable. */ }
+  finally{ _resolving = false; if(source !== stagedInfo) resolveStagedThumbs(); }
 }
 
 // Search grid: 21 cards (7x3 cap like the Trade Alerts wanted search),
@@ -3864,36 +3732,19 @@ function extBlockHint(){
   return null;
 }
 
-async function loadAppExport(){
-  const hint = $("appExportHint");
-  const blocked = extBlockHint();
-  if(blocked){ hint.textContent = blocked; return; }
-  catalogPreviewFrozen = !!stagedInfo.ids?.length;
-  const reviewed = stagedInfo;
-  const ids = [...new Set((reviewed.ids || []).map(Number).filter(n=>Number.isSafeInteger(n) && n > 0))];
-  renderStagedFilters();
-  if(!ids.length){
-    renderStagedPane();
-    hint.textContent = "Nothing staged.";
-    return;
-  }
-  if(!await applyLoadedIds(ids, hint)) return;
-  hint.textContent = `Loaded ${ids.length} item${ids.length !== 1 ? "s" : ""}.`;
-  setTimeout(()=>{ hint.textContent = ""; }, 3000);
-}
-
-async function applyLoadedIds(ids, hint){
+async function applyLoadedIds(ids){
   const patch = {adurite:{snipe_item_ids: ids, ext_loaded_ids: ids, snipe_mode: true}};
   let r;
   try{
-    r = await fetch("/api/config",{method:"POST",headers:{"Content-Type":"application/json"},
+    r = await fetch("/api/config",{method:"POST",
+      headers:{"Content-Type":"application/json","X-Catalog-Revision":previewRevision},
       body:JSON.stringify(patch)});
   }catch(e){
-    hint.textContent = "Load not confirmed. Reopen the app to check the selection.";
+    actionError("Import not confirmed");
     return false;
   }
   if(!r.ok){
-    hint.textContent = `Load failed (HTTP ${r.status}).`;
+    actionError("Failed to import");
     return false;
   }
   if(cfg){ cfg.adurite = cfg.adurite || {}; Object.assign(cfg.adurite, patch.adurite); }
@@ -3908,62 +3759,40 @@ async function applyLoadedIds(ids, hint){
 
 // Clear applied Deals targets while keeping the reusable Catalog preview.
 async function clearDealsExtension(){
-  const hint = $("appExportHint");
   const patch = {adurite:{snipe_item_ids: [], ext_loaded_ids: [], snipe_mode: false}};
   let r;
   try{
     r = await fetch("/api/config",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify(patch)});
   }catch(e){
-    if(hint) hint.textContent = "Clear was not confirmed — displayed selection unchanged. Reload to check saved settings.";
-    return;
+    return actionError("Clear not confirmed");
   }
-  if(!r.ok){
-    if(hint) hint.textContent = "Clear failed: HTTP " + r.status + " — displayed selection unchanged.";
-    return;
-  }
+  if(!r.ok) return actionError("Failed to clear targets");
   if(cfg){ cfg.adurite = cfg.adurite || {}; Object.assign(cfg.adurite, patch.adurite); }
   snipeSel = new Set();
   extLoaded = new Set();
   const ss = $("stagedSearch"); if(ss) ss.value = "";
-  renderStagedFilters();
   renderSnipeStats();
   renderStagedPane();
   pickerSearch();
-  if(hint){ hint.textContent = "Selection cleared. Snipe mode off."; setTimeout(()=>{ hint.textContent = ""; }, 3000); }
 }
 
-// "Load filters": re-runs the staged export filters server-side against
-// fresh catalog data and applies the result like Load.
 async function runExportFilters(){
-  const hint = $("appExportHint");
-  const skEl = $("exportSkipped");
-  if(skEl) skEl.textContent = "";
   const blocked = extBlockHint();
-  if(blocked){ hint.textContent = blocked; return; }
-  hint.textContent = "Running filters…";
+  if(blocked) return actionError(blocked);
   const preview = stagedInfo;
   let data;
   try{
-    const r = await fetch("/api/export/run",{method:"POST",headers:{"Content-Type":"application/json"},
+    const response = await fetch("/api/export/run",{method:"POST",
+      headers:{"Content-Type":"application/json","X-Catalog-Revision":previewRevision},
       body:JSON.stringify({filters:preview.filters ?? null})});
-    data = await r.json();
-    if(!r.ok) throw new Error(data.error || ("HTTP "+r.status));
-  }catch(e){ hint.textContent = e.message || "Load filters failed. Try again."; return; }
-  if(stagedInfo !== preview || extBlockHint()){
-    hint.textContent = "Selection changed. Review the current items and retry.";
-    return;
-  }
-  const ids = (data.ids || []).map(Number).filter(n=>Number.isFinite(n) && n > 0);
-  const skipped = data.skipped || [];
-  if(skEl) skEl.textContent = skipped.length
-    ? "Not evaluated (data unavailable): " + skipped.map(s =>
-        String(s).replace(/^.*filter-button-/, "").replace(/-/g, " ")).join(", ")
-    : "";
-  if(!ids.length){ hint.textContent = "No matches. Selection unchanged."; return; }
-  if(!await applyLoadedIds(ids, hint)) return;
-  hint.textContent = `Loaded ${ids.length} item${ids.length !== 1 ? "s" : ""}.`;
-  setTimeout(()=>{ hint.textContent = ""; }, 5000);
+    data = await response.json();
+    if(!response.ok || data.skipped?.length) throw new Error();
+  }catch{ return actionError("Failed to load filters"); }
+  if(stagedInfo !== preview || extBlockHint()) return actionError("Failed to import");
+  const ids = (data.ids || []).map(Number).filter(n=>Number.isSafeInteger(n) && n>0);
+  if(!ids.length) return actionError("No matching items");
+  await applyLoadedIds(ids);
 }
 
 function loopRobux(){
@@ -6156,24 +5985,20 @@ function toggleExtensionSetup(button){
   button.setAttribute("aria-expanded", String(!panel.hidden));
   if(!panel.hidden) button.closest("article").scrollIntoView({block:"nearest"});
 }
-function updateHelperSave(){
-  $("saveHelper").disabled = $("s_adurite_helper_auto").checked === (cfg?.adurite?.helper_auto !== false);
-  $("helperSaveStatus").textContent = "";
-}
-$("s_adurite_helper_auto").addEventListener("change", updateHelperSave);
+$("s_adurite_helper_auto").addEventListener("change", saveHelperPreference);
 async function saveHelperPreference(){
   const toggle = $("s_adurite_helper_auto");
   if(!cfgLoaded || toggle.disabled) return;
-  $("saveHelper").disabled = toggle.disabled = true;
+  toggle.disabled = true;
+  const enabled = toggle.checked;
   try {
     const response = await fetch("/api/config", {method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({adurite:{helper_auto:toggle.checked}})});
+      body:JSON.stringify({adurite:{helper_auto:enabled}})});
     if(!response.ok) throw new Error();
-    (cfg.adurite ??= {}).helper_auto = toggle.checked;
-    $("helperSaveStatus").textContent = "Saved.";
+    (cfg.adurite ??= {}).helper_auto = enabled;
   } catch {
-    $("saveHelper").disabled = false;
-    $("helperSaveStatus").textContent = "Could not save. Try again.";
+    toggle.checked = !enabled;
+    actionError("Failed to save preference");
   } finally { toggle.disabled = false; }
 }
 function updateMentionField(){
@@ -6188,7 +6013,6 @@ function openExtensions(name){
   if(!dialog.open){
     for(const button of dialog.querySelectorAll('[aria-expanded="true"]')) toggleExtensionSetup(button);
     for(const details of dialog.querySelectorAll("details")) details.open = false;
-    $("helperSaveStatus").textContent = "";
     dialog.showModal();
     dialog.scrollTop = 0;
   }

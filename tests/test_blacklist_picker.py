@@ -166,6 +166,7 @@ class BlacklistPickerTests(unittest.TestCase):
         p.locator("#catalogSearch").fill("1499")
         expect(p.locator("#catalogImportItems li")).to_have_count(1)
         p.locator("#catalogImportAdd").click()
+        expect(p.locator("#catalogImportDialog")).to_be_hidden()
         self.assertEqual(self.posts,[])
         self.assertEqual(p.evaluate("blacklistPicker.ids()"),[303,404,101]+list(range(1000,1500)))
         self.save.click()

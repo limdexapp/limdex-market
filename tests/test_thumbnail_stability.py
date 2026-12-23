@@ -164,19 +164,15 @@ class ThumbnailStabilityTests(unittest.TestCase):
             page.locator('[data-tab="deals"]').click()
             self.assertIs(toggle.is_checked(), enabled)
 
-    def test_adurite_helper_opt_out_requires_an_explicit_save(self):
+    def test_adurite_helper_opt_out_autosaves_only_that_preference(self):
         page = self.page
         page.locator("#extensionsBtn").click()
         page.locator("#marketExtension-adurite button[aria-controls]").click()
-        setting = page.get_by_label("Use Adurite Helper when connected")
+        setting = page.get_by_label("Highlight matching listings in deal alerts")
         self.assertTrue(setting.is_checked())
-        save = page.locator("#saveHelper")
-        self.assertTrue(save.is_disabled())
-        setting.uncheck()
-        self.assertTrue(save.is_enabled())
         with page.expect_request(lambda req: req.method == "POST" and
                                  urlsplit(req.url).path == "/api/config") as request:
-            save.click()
+            setting.uncheck()
         self.assertEqual(request.value.post_data_json, {"adurite": {"helper_auto": False}})
 
     def test_poster_and_alert_slots_and_grids_do_not_reload(self):

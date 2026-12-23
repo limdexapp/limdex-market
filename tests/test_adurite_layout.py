@@ -158,7 +158,6 @@ class DealsLayoutTests(unittest.TestCase):
         page.wait_for_function("!checkingExtensions")
         page.evaluate("pollExtensions()")
         catalog.click()
-        page.locator("#marketCatalogAction").click()
         page.wait_for_function("stagedInfo.ids.length === 21")
         self.assertTrue(page.locator("#stagedCell").evaluate("el=>el.scrollHeight>el.clientHeight"))
 

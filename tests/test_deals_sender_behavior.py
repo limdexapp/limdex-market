@@ -78,7 +78,8 @@ function renderSnipeStats(){ renderCalls.push("stats"); }
 function renderStagedPane(){ renderCalls.push("pane"); }
 function pickerSearch(){ renderCalls.push("picker"); }
 function resolveStagedThumbs(){}
-function stagedStatText(){ return "staged"; }
+let previewRevision = "sample";
+function actionError(text){ $("appExportHint").textContent = text; }
 let lastMsg = null;
 function dcSetMsg(t, ok){ lastMsg = {text: t, ok: ok}; }
 let dcSendBusy = false;
@@ -345,7 +346,7 @@ class UiBehaviorTest(unittest.TestCase):
         self.assertEqual((0, 0, 3, ""),
                          (r["snipe"], r["ext"], r["staged"], r["search"]))
         self.assertIsNone(r["confirm"])
-        self.assertIn("snipe mode", r["hint"].lower())
+        self.assertEqual("", r["hint"])
         self.assertLess(len(r["hint"]), 60)
 
     def test_clear_http_error_keeps_everything(self):
@@ -353,8 +354,7 @@ class UiBehaviorTest(unittest.TestCase):
         self.assertEqual((2, 2, 3, "abc"),
                          (r["snipe"], r["ext"], r["staged"], r["search"]))
         self.assertEqual([], r["renders"])
-        self.assertIn("500", r["hint"])
-        self.assertIn("unchanged", r["hint"])
+        self.assertEqual("Failed to clear targets", r["hint"])
 
     def test_clear_transport_error_keeps_everything(self):
         r = self._case("bd3_transport")
@@ -363,7 +363,7 @@ class UiBehaviorTest(unittest.TestCase):
         self.assertEqual([], r["renders"])
         self.assertNotIn("nothing was cleared", r["hint"],
                          "a lost response must not claim the save failed")
-        self.assertIn("unchanged", r["hint"])
+        self.assertEqual("Clear not confirmed", r["hint"])
 
     def test_clear_does_not_ask_for_confirmation(self):
         r = self._case("bd3_declined")
@@ -372,10 +372,10 @@ class UiBehaviorTest(unittest.TestCase):
 
     def test_load_filters_keeps_active_selection_until_a_nonempty_result_saves(self):
         for case, active, writes, status in (
-            ("filters_empty", ["11", "22"], 0, "No matches. Selection unchanged."),
-            ("filters_loaded", ["44"], 1, "Loaded 1 item."),
-            ("filters_failed", ["11", "22"], 1, "Load failed (HTTP 500)."),
-            ("filters_unconfirmed", ["11", "22"], 1, "Load not confirmed."),
+            ("filters_empty", ["11", "22"], 0, "No matching items"),
+            ("filters_loaded", ["44"], 1, ""),
+            ("filters_failed", ["11", "22"], 1, "Failed to import"),
+            ("filters_unconfirmed", ["11", "22"], 1, "Import not confirmed"),
         ):
             with self.subTest(case=case):
                 result = self._case(case)
@@ -383,7 +383,7 @@ class UiBehaviorTest(unittest.TestCase):
                 self.assertEqual(result["staged"], [101, 202, 303])
                 self.assertEqual(result["writes"], writes)
                 self.assertEqual(result["mode"], case == "filters_loaded")
-                self.assertIn(status, result["status"])
+                self.assertEqual(status, result["status"])
 
     def test_send_once_success(self):
         r = self._case("bd7_success")

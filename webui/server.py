@@ -218,6 +218,19 @@ def create_app(*, resume_services=()):
             headers["Access-Control-Allow-Origin"] = origin
         return "", 204, headers
 
+    def export_revision(staged):
+        if not staged:
+            return None
+        if staged.get("revision"):
+            return staged["revision"]
+        data = json.dumps(staged, sort_keys=True).encode()
+        return hashlib.sha256(data).hexdigest()
+
+    def export_changed(staged):
+        expected = request.headers.get("X-Catalog-Revision")
+        return (bool(catalog_host.latest_failure((staged or {}).get("revision")))
+                or (expected is not None and expected != export_revision(staged)))
+
     @app.get("/api/extensions")
     def extension_status():
         if request.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
@@ -241,8 +254,7 @@ def create_app(*, resume_services=()):
         revision = request.headers.get("X-Catalog-Preview")
         if revision is not None and status["staged"]:
             preview = {k: staged[k] for k in ("ids", "saved_at", "filters") if k in staged}
-            data = json.dumps(preview, sort_keys=True).encode()
-            status["revision"] = staged.get("revision") or hashlib.sha256(data).hexdigest()
+            status["revision"] = export_revision(staged)
             if revision != status["revision"]:
                 status["preview"] = preview
         return jsonify(status), 200, {"Cache-Control": "no-store"}
@@ -382,6 +394,8 @@ def create_app(*, resume_services=()):
         # something else writes another section would otherwise drop one of
         # them without any error. See core.config.config_edit.
         with core_config.config_edit() as cfg:
+            if "X-Catalog-Revision" in request.headers and export_changed(catalog_host.latest_export(cfg)):
+                return jsonify({"error": "Catalog changed"}), 409
             if previous_ids is not None:
                 # An alert link can add a blacklist entry while Settings is open.
                 # Apply only this editor's changes to the latest saved list.
@@ -630,21 +644,23 @@ def create_app(*, resume_services=()):
         the fresh id list; the UI applies it like the Load button."""
         from core import filter_export as _fx
         cfg = core_config.ensure_ready()
-        filters = ((cfg.get("adurite", {}) or {})
-                   .get("pending_app_export", {}) or {}).get("filters")
+        staged = catalog_host.latest_export(cfg)
+        if export_changed(staged):
+            return jsonify({"error": "Catalog changed"}), 409
+        filters = (staged or {}).get("filters")
         if not isinstance(filters, dict) or not filters:
-            return jsonify({"error": "Choose Stage in the GitHub Catalog companion first."}), 400
+            return jsonify({"error": "No filters in this export."}), 400
         body = request.get_json(silent=True)
         if isinstance(body, dict) and "filters" in body and body["filters"] != filters:
             return jsonify({"error": "Catalog changed. Review the new export and retry."}), 409
         # Applying only the supported subset could silently expand a watchlist.
         _, skipped = _fx.build_filter(filters)
         if skipped:
-            return jsonify({"error": "Some filters require Catalog. Choose Import from Catalog instead."}), 422
+            return jsonify({"error": "Some filters require Catalog. Use Catalog import."}), 422
         try:
             blob = _fx.get_blob()
         except Exception:
-            return jsonify({"error": "Catalog unavailable. Retry or choose Import from Catalog."}), 502
+            return jsonify({"error": "Catalog unavailable. Retry or use Catalog import."}), 502
         ids, skipped = _fx.evaluate_filters(filters, blob)
         return jsonify({"ids": ids, "skipped": skipped})
 

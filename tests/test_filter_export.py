@@ -193,6 +193,9 @@ class TestExportRunEndpoint(unittest.TestCase):
         seed.start()
         self.addCleanup(seed.stop)
         core_config.ensure_ready(force=True)
+        records = mock.patch.object(srv.catalog_host, "shared_record", return_value=None)
+        records.start()
+        self.addCleanup(records.stop)
         self.app = srv.create_app().test_client()
 
     def _stage_filters(self):
@@ -201,10 +204,26 @@ class TestExportRunEndpoint(unittest.TestCase):
                                    "filters": {"rcf_premium_min": "0"}}}})
         self.assertEqual(r.status_code, 200)
 
+    def test_shared_export_overrides_legacy_and_stale_saves_are_rejected(self):
+        self._stage_filters()
+        current = {"ids": [101], "revision": "a"*32, "filters": {"rcf_premium_min": "9"}}
+        headers = {"X-Catalog-Revision": current["revision"]}
+        patch = {"adurite": {"snipe_item_ids": [101]}}
+        with mock.patch.object(srv.catalog_host, "shared_export", return_value=current), \
+             mock.patch.object(fx, "get_blob", return_value=BLOB):
+            self.assertEqual(self.app.post("/api/export/run", headers=headers,
+                json={"filters":current["filters"]}).status_code, 200)
+            with mock.patch.object(srv.catalog_host, "latest_failure", return_value="SAVE_FAILED"):
+                for path in ["/api/config", "/api/export/run"]:
+                    self.assertEqual(self.app.post(path, headers=headers, json=patch).status_code, 409)
+            current["revision"] = "b"*32
+            self.assertEqual(self.app.post("/api/config", headers=headers, json=patch).status_code, 409)
+            self.assertFalse(core_config.ensure_ready()["adurite"]["snipe_item_ids"])
+
     def test_no_filters_staged(self):
         r = self.app.post("/api/export/run")
         self.assertEqual(r.status_code, 400)
-        self.assertIn("Choose Stage", r.get_json()["error"])
+        self.assertIn("No filters", r.get_json()["error"])
 
     def test_stale_or_unsupported_filters_never_broaden_the_watchlist(self):
         self._stage_filters()
@@ -217,7 +236,7 @@ class TestExportRunEndpoint(unittest.TestCase):
                 "snipe_item_ids": [101], "pending_app_export": {"ids": [202], "filters": filters}}})
             refused = self.app.post("/api/export/run", json={"filters": filters})
             self.assertEqual(refused.status_code, 422)
-            self.assertIn("Import from Catalog", refused.get_json()["error"])
+            self.assertIn("Catalog import", refused.get_json()["error"])
             self.assertEqual(core_config.ensure_ready()["adurite"]["snipe_item_ids"], [101])
             page.assert_not_called()
 
@@ -227,7 +246,7 @@ class TestExportRunEndpoint(unittest.TestCase):
             response = self.app.post("/api/export/run")
         self.assertEqual(response.status_code, 502)
         self.assertNotIn("private details", response.get_json()["error"])
-        self.assertIn("Import from Catalog", response.get_json()["error"])
+        self.assertIn("Catalog import", response.get_json()["error"])
 
     def test_run_returns_ids(self):
         self._stage_filters()

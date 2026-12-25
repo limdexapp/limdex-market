@@ -102,10 +102,12 @@ class ExtensionSettingsTests(unittest.TestCase):
         expect(action).to_have_text("Set up Credential Sync")
         self.refresh(credentialsConnection=True)
         expect(state).to_have_text("Ready")
-        expect(action).to_have_text("Manage sync")
+        expect(action).to_be_hidden()
+        expect(self.page.locator("#credentialReady")).to_be_visible()
         self.refresh(credentialLastSync={"rolimons": 1797971340})
         self.refresh(credentials=False, credentialsConnection=False)
         expect(state).to_have_text("Waiting for Chrome")
+        expect(action).to_be_visible()
         expect(session).to_have_value("fictional=draft")
 
     def test_failed_or_changed_export_never_applies_previous_items(self):
@@ -214,7 +216,7 @@ class ExtensionSettingsTests(unittest.TestCase):
         self.refresh()
         expect(p.locator("#marketCredentialsAction")).to_be_hidden()
         self.refresh(credentials=True, credentialsConnection=True)
-        expect(p.locator("#marketCredentialsAction")).to_have_text("Manage sync")
+        expect(p.locator("#marketCredentialsAction")).to_be_hidden()
 
     def test_clear_preview_leaves_manual_selection_and_shared_export_available(self):
         p = self.page

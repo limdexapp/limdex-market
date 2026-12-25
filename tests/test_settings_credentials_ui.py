@@ -121,12 +121,13 @@ class CredentialSettingsTests(unittest.TestCase):
           openSettings();
         }""")
         page.locator("#roliCreds > summary").click()
-        eye = page.get_by_role("button", name="Show Roblox session")
+        page.evaluate("document.querySelector('#s_roli_verification').value = secretMask")
+        eye = page.get_by_role("button", name="Show Rolimons verification")
         eye.click()
         expect(eye).to_have_attribute("aria-busy", "true")
         page.keyboard.press("Escape")
         page.evaluate("window.completeReveal({value:'late-fixture'})")
-        expect(page.locator("#s_roblox_cookie-saved")).to_have_count(0)
+        expect(page.locator("#s_roli_verification-saved")).to_have_count(0)
 
     def test_window_blur_and_backdrop_remask_without_logging_draft(self):
         page = self.page
@@ -151,3 +152,56 @@ class CredentialSettingsTests(unittest.TestCase):
         expect(session).to_have_value(draft)
         self.assertNotIn("/api/config", [urlsplit(req.url).path for req in requests])
         self.assertFalse(any(draft in (req.post_data or "") for req in requests))
+
+    def test_compact_panel_and_sync_status(self):
+        page = self.page
+        page.evaluate("openSettings()")
+        group = page.locator("#roliCreds")
+        group.locator("summary").click()
+        expect(group.locator(".field")).to_have_count(3)
+        expect(group.locator("details, [data-reveal-only], .hint")).to_have_count(0)
+        expect(group).not_to_contain_text("optional")
+        expect(group.locator("#credentialReady")).to_be_hidden()
+        page.evaluate("drawMarketExtensionStatus({credentials:true,credentialsConnection:true})")
+        expect(group.locator("#credentialReady")).to_have_text("Sync ready")
+        expect(group.locator("#credentialReady")).to_be_visible()
+        for width in (1280, 390):
+            page.set_viewport_size({"width": width, "height": 800})
+            fields = group.locator(".field :is(input,textarea)").all()
+            boxes = [field.bounding_box() for field in fields]
+            self.assertEqual({box["height"] for box in boxes}, {36})
+            self.assertEqual(len({box["x"] for box in boxes}), 1)
+            self.assertEqual(len({box["width"] for box in boxes}), 1)
+            for button, box in zip(group.locator(".secret-eye").all(), boxes):
+                bounds = button.bounding_box()
+                self.assertEqual(bounds["y"], box["y"])
+                self.assertLessEqual(bounds["x"] + bounds["width"], width)
+
+    def test_deleting_mask_clears_only_that_field_and_preserves_newer_draft(self):
+        page = self.page
+        config = deepcopy(fixtures._DEFAULTS)
+        config["poster"].update(roli_verification="fixture", roblox_cookie="fixture")
+        config["discord_sender"]["token"] = "fixture"
+        masked = _masked_config(config)
+        page.route("**/api/config?full=1", lambda route: route.fulfill(json=masked))
+        page.evaluate("loadCfg()")
+        page.evaluate("openSettings()")
+        page.locator("#roliCreds > summary").click()
+        expect(page.locator("#savedSessionRemoval input")).to_have_count(1)
+        field = page.locator("#s_roli_verification")
+        field.fill("")
+        requests = []
+
+        def save(route):
+            requests.append(route.request.post_data_json)
+            masked["poster"]["roli_verification"] = ""
+            field.fill("newer-draft")
+            route.fulfill(json={"ok": True})
+
+        page.route("**/api/config", save)
+        page.evaluate("saveCfg('settings')")
+        self.assertEqual(requests, [{"poster": {"roli_verification": ""},
+                                     "clear_secrets": ["poster.roli_verification"]}])
+        expect(field).to_have_value("newer-draft")
+        expect(page.locator("#s_discord_token")).to_have_value("•" * 8)
+        expect(page.locator("#settingsSave")).to_be_enabled()

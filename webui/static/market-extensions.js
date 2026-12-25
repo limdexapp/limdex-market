@@ -97,8 +97,9 @@ function drawMarketExtensionStatus(status){
     links.querySelector('a[href*="downloads#"]').hidden = !known;
   }
   const credentials = marketExtensionStates.credentials;
+  $("credentialReady").hidden = credentials !== "Ready";
   SetupPrompt.update($("marketCredentialsAction").parentElement, "market-sync", credentials === "Ready",
-    "Set up Credential Sync", "Manage sync", $("roliCreds").querySelector("summary"));
+    "Set up Credential Sync", null, $("roliCreds").querySelector("summary"));
   SetupPrompt.update($("helperPrompt"), "market-helper", status?.adurite === true,
     "Get Adurite Helper", "Manage helper links", $("dealsStart").disabled ? $("dealsStop") : $("dealsStart"));
   $("credentialsExtensionLink").textContent = status?.credentials === true ? "Check for updates" : "Get extension";

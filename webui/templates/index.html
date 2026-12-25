@@ -60,10 +60,6 @@
   .secret-multiline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;flex:1;min-width:0;align-items:start}
   .secret-multiline textarea{width:100%;box-sizing:border-box}
   .secret-multiline .secret-eye{position:static;align-self:start}
-  .secret-entry{display:grid;gap:4px;flex:1;min-width:0}
-  .secret-input{display:flex;min-width:0;align-items:center;gap:8px}
-  .secret-input input{flex:1;min-width:0}
-  .secret-input .secret-eye{align-self:center}
   .extra-toggle{display:inline-flex;align-items:center;gap:10px;min-height:38px;cursor:default}
   .extra-limit{display:inline-grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:10px;max-width:100%}
   .extra-limit input[type="number"]{width:82px}
@@ -718,16 +714,14 @@
   #settingsOverlay input,#settingsOverlay select,#settingsOverlay textarea{background:var(--settings-field);border-color:var(--settings-line);font-size:13px}
   #settingsOverlay .settings-actions{margin-top:16px}
   #tab-settings #roliCreds .field{display:grid;grid-template-columns:180px minmax(0,1fr) 36px;align-items:center;gap:8px;margin:7px 0}
-  #roliCreds .secret-entry,#roliCreds .secret-multiline{grid-column:2/-1}
-  #roliCreds #roliExpiry{grid-column:2/-1}
-  #roliCreds #roliExpiry:empty,#roliCreds .secret-entry:has(input:placeholder-shown) #routilitySessionHint{display:none}
   #roliCreds input,#roliCreds textarea{height:36px;box-sizing:border-box;width:100%;min-width:0}
-  #roliCreds textarea{min-height:36px;resize:vertical}
-  #roliCreds .secret-eye{border:0;color:var(--muted);background:transparent}
-  #roliCreds .secret-eye:is(:hover,[aria-pressed="true"]){color:var(--accent)}
+  #roliCreds textarea{min-height:36px;resize:none;white-space:pre;overflow:hidden;font-family:inherit;line-height:18px}
+  #roliCreds .secret-eye{align-self:center}
+  #credentialReady{margin-left:auto;font-size:12px;font-weight:400;color:var(--muted)}
+  #credentialReady::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green,#56bd89);margin-right:6px;vertical-align:2px}
   @media(max-width:610px){
     #tab-settings #roliCreds .field{grid-template-columns:minmax(0,1fr) 36px;gap:5px 8px}
-    #roliCreds .field>label,#roliCreds .secret-entry,#roliCreds .secret-multiline,#roliCreds #roliExpiry{grid-column:1/-1}
+    #roliCreds .field>label{grid-column:1/-1}
   }
   #snipePanel .staged-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0}
   #snipePanel .staged-actions [hidden],#stagedCell[hidden]{display:none}
@@ -1228,6 +1222,7 @@ try{
       <div class="field"><label class="check"><input type="checkbox" id="s_debug"><span>Debug logging</span></label></div>
 <input type="checkbox" id="s_ui_mode" hidden>
       <div class="field"><label for="s_player_id">Roblox Player ID</label><input type="number" id="s_player_id"></div>
+      <div id="savedSessionRemoval"></div>
     </details>
     <details class="setgroup" id="discordSettings">
       <summary>Discord notifications</summary>
@@ -1237,47 +1232,30 @@ try{
         <div class="field"><label class="check"><input type="checkbox" id="s_ping_generic"><span>Other matches</span></label></div>
         <div class="field"><label for="s_discord_user_id">Discord user ID</label><input type="text" id="s_discord_user_id" inputmode="numeric"></div>
       </details>
-      <div class="field"><label for="s_bot_token">Bot token</label><input type="password" id="s_bot_token" placeholder="Discord bot token" spellcheck="false" autocomplete="off">
+      <div class="field"><label for="s_bot_token">Bot token</label><input type="password" id="s_bot_token" data-clear-path="app.bot_token" placeholder="Discord bot token" spellcheck="false" autocomplete="off">
         <button type="button" class="btn secret-eye" data-secret-for="s_bot_token" onclick="toggleSecret('s_bot_token',this)" aria-label="Show Discord bot token" aria-controls="s_bot_token" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <div class="field"><label for="s_poster_channel_id">Ad Poster channel ID</label><input type="text" id="s_poster_channel_id" inputmode="numeric"></div>
       <div class="field"><label for="s_ta_channel_id">Trade Alerts channel ID</label><input type="text" id="s_ta_channel_id" inputmode="numeric"></div>
       <div class="field"><label for="s_adurite_channel_id">Adurite channel ID</label><input type="text" id="s_adurite_channel_id" inputmode="numeric"></div>
+      <div id="savedWebhookRemoval"></div>
     </details>
     <details class="setgroup" id="roliCreds">
-      <summary>Credentials</summary>
-      <div class="field"><label for="s_roblox_cookie">Roblox session</label>
-        <input type="password" id="s_roblox_cookie" data-reveal-only readonly autocomplete="off">
-        <button type="button" class="btn secret-eye" data-secret-for="s_roblox_cookie" onclick="toggleSecret('s_roblox_cookie',this)" aria-label="Show Roblox session" aria-controls="s_roblox_cookie" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-      </div>
+      <summary>Credentials<span id="credentialReady" hidden>Sync ready</span></summary>
       <div class="field"><label for="s_discord_token">Discord user token</label>
-        <input type="password" id="s_discord_token" spellcheck="false" autocomplete="off">
+        <input type="password" id="s_discord_token" data-clear-path="discord_sender.token" spellcheck="false" autocomplete="off">
         <button type="button" class="btn secret-eye" data-secret-for="s_discord_token" onclick="toggleSecret('s_discord_token',this)" aria-label="Show Discord user token" aria-controls="s_discord_token" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <div class="field"><label for="s_roli_verification">Rolimons verification</label>
-        <div class="secret-multiline"><textarea id="s_roli_verification" class="secret" rows="1" spellcheck="false" autocomplete="off"></textarea>
+        <textarea id="s_roli_verification" data-clear-path="poster.roli_verification" class="secret" rows="1" spellcheck="false" autocomplete="off"></textarea>
         <button type="button" class="btn secret-eye" data-secret-for="s_roli_verification" onclick="toggleSecret('s_roli_verification',this)" aria-label="Show Rolimons verification" aria-controls="s_roli_verification" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-        </div><span class="hint" id="roliExpiry"></span>
       </div>
-      <div class="field"><label for="s_routility_manual_session">RoUtility cookies</label>
-        <div class="secret-entry">
-          <div class="secret-input">
-            <input type="password" id="s_routility_manual_session" placeholder="name=value; name=value" maxlength="16384" spellcheck="false" autocomplete="off" aria-describedby="routilitySessionHint">
-            <button type="button" class="btn secret-eye" data-secret-for="s_routility_manual_session" onclick="toggleSecret('s_routility_manual_session',this)" aria-label="Show RoUtility session cookies" aria-controls="s_routility_manual_session" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-          </div>
-          <span class="hint" id="routilitySessionHint">Clear this field and save to use Credential Sync.</span>
-        </div>
-      </div>
-      <div class="field"><label for="s_routility_synced_session">RoUtility synced session</label>
-        <input type="password" id="s_routility_synced_session" data-reveal-only readonly autocomplete="off">
-        <button type="button" class="btn secret-eye" data-secret-for="s_routility_synced_session" onclick="toggleSecret('s_routility_synced_session',this)" aria-label="Show RoUtility synced session" aria-controls="s_routility_synced_session" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <div class="field"><label for="s_routility_manual_session">RoUtility session cookies</label>
+        <input type="password" id="s_routility_manual_session" maxlength="16384" spellcheck="false" autocomplete="off">
+        <button type="button" class="btn secret-eye" data-secret-for="s_routility_manual_session" onclick="toggleSecret('s_routility_manual_session',this)" aria-label="Show RoUtility session cookies" aria-controls="s_routility_manual_session" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
       <div class="sync-actions setup-actions" hidden>
         <button class="btn btn-primary" type="button" aria-haspopup="dialog" aria-controls="extensionsDialog" id="marketCredentialsAction" onclick="openExtensions('credentials')">Set up Credential Sync</button>
         <button class="desktop-close" type="button" data-dismiss-setup aria-label="Dismiss Credential Sync setup"></button>
       </div>
-      <details id="forgetCredentials" hidden>
-        <summary>Clear saved credentials on save</summary>
-        <div id="forgetFields"></div>
-      </details>
     </details>
     <details class="setgroup">
       <summary>Ad Poster</summary>
@@ -1303,7 +1281,7 @@ try{
     </details>
     <details class="setgroup">
       <summary>Adurite</summary>
-      <div class="field"><label for="s_cookies">Cookies (JSON)</label><div class="secret-multiline"><textarea id="s_cookies" class="secret" spellcheck="false" autocomplete="off" style="min-height:110px"></textarea>
+      <div class="field"><label for="s_cookies">Cookies (JSON)</label><div class="secret-multiline"><textarea id="s_cookies" data-clear-path="adurite.cookies" class="secret" spellcheck="false" autocomplete="off" style="min-height:110px"></textarea>
         <button type="button" class="btn secret-eye" data-secret-for="s_cookies" onclick="toggleSecret('s_cookies',this)" aria-label="Show Adurite cookies" aria-controls="s_cookies" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       </div><div class="field black-field"><label for="blackSearch">Blacklist</label>
         <input id="s_blacklist_ids" type="hidden">
@@ -2061,7 +2039,6 @@ async function loadCfg(){
   $("s_ui_mode").checked = !!S.ui_mode;
   uiMode = !!S.ui_mode;
   $("s_roli_verification").value = P.roli_verification || "";
-  $("s_roblox_cookie").value = P.roblox_cookie || "";
   $("s_routility_manual_session").value = P.routility_manual_session || "";
   $("s_cookies").value = Object.keys(A.cookies || {}).length ? "••••••••" : "";
   renderForgetFields();
@@ -2115,34 +2092,28 @@ function renderPayToggles(toggles){
 
 function renderSeedStatus(){ /* header seed notice removed */ }
 function renderForgetFields(){
-  const container=$("forgetFields");
-  container.replaceChildren();
+  // These legacy values have no editable field. Keep removal available without revealing them.
+  const sessions=$("savedSessionRemoval"), webhooks=$("savedWebhookRemoval");
+  sessions.replaceChildren();
+  webhooks.replaceChildren();
   const labels={
-    "poster.roblox_cookie":"Roblox session","poster.roli_verification":"Rolimon’s verification",
-    "poster.routility_manual_session":"Manual RoUtility session","discord_sender.token":"Discord user token",
-    "app.bot_token":"Discord bot token","adurite.cookies":"Adurite cookies","app.webhook_url":"Shared webhook",
-    "poster.webhook_url":"Poster webhook","trade_alerts.webhook_url":"Alerts webhook","adurite.webhook_url":"Deals webhook"
+    "poster.roblox_cookie":"Roblox session", "app.webhook_url":"shared webhook",
+    "poster.webhook_url":"poster webhook","trade_alerts.webhook_url":"alerts webhook","adurite.webhook_url":"deals webhook"
   };
   for(const [path,title] of Object.entries(labels)){
-    const [group,key]=path.split("."), value=cfg[group]?.[key];
-    if(!value || (typeof value==="object"&&!Object.keys(value).length))continue;
+    const [group,key]=path.split(".");
+    if(!cfg[group]?.[key])continue;
     const label=document.createElement("label"), field=document.createElement("input");
     label.className="check";
     field.type="checkbox";
     field.dataset.forget=path;
-    label.append(field,document.createTextNode(title));
-    container.append(label);
+    label.append(field,document.createTextNode("Remove "+title+" on save"));
+    (key==="webhook_url" ? webhooks : sessions).append(label);
   }
-  $("forgetCredentials").hidden=!container.childElementCount;
 }
 function renderRoliExpiry(){
   const expiry=cfg?.poster?.verification_expiry;
-  $("roliExpiry").textContent = "";
-  if(expiry){
-    const d=new Date(expiry*1000);
-    const days=Math.round((d.getTime()-Date.now())/86400000);
-    $("roliExpiry").textContent=`expires ${d.toISOString().slice(0,10)} (${days} days)`;
-  }
+  $("s_roli_verification").title=expiry ? "Expires "+new Date(expiry*1000).toISOString().slice(0,10) : "";
   renderPosterCredWarn();
 }
 
@@ -2262,8 +2233,14 @@ async function saveCfg(section){
     if(savedDraft[sessionIndex] !== sessionBaseline)
       body.poster.routility_manual_session = savedDraft[sessionIndex].trim() || null;
   }
-  const forget=settingsFields?.filter(el=>el.dataset?.forget && el.checked).map(el=>el.dataset.forget);
-  if(forget?.length)body.clear_secrets=forget;
+  // Only an intentional deletion of an existing mask should clear a stored value.
+  const forget=[];
+  settingsFields?.forEach((el,i)=>{
+    if(el.dataset?.forget && savedDraft[i]) forget.push(el.dataset.forget);
+    if(el.dataset?.clearPath && baseline[i]===secretMask && savedDraft[i]==="")
+      forget.push(el.dataset.clearPath);
+  });
+  if(forget.length)body.clear_secrets=forget;
   const blacklistIndex = body.adurite?.blacklist_ids ? settingsFields.indexOf($("s_blacklist_ids")) : -1;
   if(blacklistIndex >= 0){
     body.adurite.blacklist_previous = (baseline[blacklistIndex] || "").split(",").filter(Boolean).map(Number);

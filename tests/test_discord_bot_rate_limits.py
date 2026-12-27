@@ -19,6 +19,7 @@ class BotRateTests(unittest.TestCase):
             if hasattr(bot, name):
                 mock.patch.dict(getattr(bot, name), {}, clear=True).start()
         self.post = mock.patch.object(bot.requests, "post").start()
+        mock.patch.object(bot.discord_connect, "snapshot", return_value={"configured": False}).start()
 
     def test_long_shared_limit_not_shorter_bucket_or_thirty_seconds(self):
         self.post.return_value = reply(429, {"retry_after": 1336.57}, {

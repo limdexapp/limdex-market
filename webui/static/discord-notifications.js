@@ -23,7 +23,7 @@ window.DiscordNotifications = (() => {
     if(!group || group.querySelector(".discord-connect")) return;
     group.classList.add("discord-settings");
     const legacy = element("details", "discord-legacy");
-    legacy.append(element("summary", "", "Advanced bot settings"), ...group.querySelectorAll(":scope > .field"));
+    legacy.append(element("summary", "", "Manual bot settings"), ...group.querySelectorAll(":scope > .field"));
     legacy.hidden = true;
     const panel = element("div", "discord-connect");
     const body = element("div", "discord-controls");
@@ -116,13 +116,13 @@ window.DiscordNotifications = (() => {
       if(isDefault) star.setAttribute("aria-disabled", "true");
       meta.append(star, name);
       if(isDefault) meta.append(element("span", "discord-default", "Default"));
-      const test = button("Send test alert", ()=>save("test", {id:channel.id}));
+      const test = button("Send test", ()=>save("test", {id:channel.id}));
       const manage = button("Manage", ()=>{
         const input = element("input");
         input.type = "text";
         input.value = channel.label;
         input.maxLength = 48;
-        input.setAttribute("aria-label", "Local channel label");
+        input.setAttribute("aria-label", "Channel name");
         const restore = ()=>{ row.replaceChildren(meta, test, manage); manage.focus(); };
         const rename = ()=>save("label", {id:channel.id, label:input.value.trim()});
         const remove = button("Disconnect", ()=>{
@@ -134,7 +134,7 @@ window.DiscordNotifications = (() => {
           if(event.key==="Enter" && !event.isComposing){ event.preventDefault(); rename(); }
           if(event.key==="Escape"){ event.stopPropagation(); restore(); }
         });
-        row.replaceChildren(input, button("Save label", rename, "btn-primary"), button("Cancel", restore), remove);
+        row.replaceChildren(input, button("Save name", rename, "btn-primary"), button("Cancel", restore), remove);
         input.select();
       }, "btn-ghost");
       row.append(meta, test, manage);
@@ -146,7 +146,7 @@ window.DiscordNotifications = (() => {
       const routes = state.routes || {};
       const shared = names.get(state.default);
       details.open = expanded || !shared || Object.values(routes).some(id=>!names.has(id));
-      details.append(element("summary", "", "Channel assignments"));
+      details.append(element("summary", "", "Channel routing"));
       for(const [feature, title] of Object.entries(features)){
         const label = element("label", "discord-route", title);
         const select = element("select");
@@ -182,7 +182,7 @@ window.DiscordNotifications = (() => {
       // Keep saved values available to clear without inviting new setup.
       const migrated = state.configured || connected;
       legacy.hidden = migrated && !Array.from(legacy.querySelectorAll("input")).some(el=>el.value);
-      legacy.querySelector("summary").textContent = migrated ? "Saved bot settings (inactive)" : "Advanced bot settings";
+      legacy.querySelector("summary").textContent = migrated ? "Old bot settings (off)" : "Manual bot settings";
       const names = new Map();
       for(const channel of state.destinations){
         const duplicate = state.destinations.some(other=>other.id!==channel.id && other.label===channel.label);

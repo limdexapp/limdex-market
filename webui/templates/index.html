@@ -861,6 +861,23 @@ try{
       <li><button type="button" onclick="dismissMarketNotes();openExtensions()">Check extension connections</button></li>
     </ul>
   </aside>
+  <aside class="quick-start" id="quickStartCard" role="dialog" aria-modal="false" aria-labelledby="quickStartTitle" aria-describedby="quickStartBody" hidden>
+    <div class="desktop-heading">
+      <div>
+        <div class="quick-start-meta">Quick Start &middot; <span id="quickStartStep">Step 1 of 3</span></div>
+        <h2 id="quickStartTitle" tabindex="-1">Connect your account</h2>
+      </div>
+      <button class="desktop-close" id="quickStartClose" type="button" aria-label="Close Quick Start" onclick="dismissQuickStart()"></button>
+    </div>
+    <p id="quickStartBody">Open Settings to add your Roblox ID or set up Credential Sync.</p>
+    <div class="quick-start-actions">
+      <button class="btn btn-ghost" id="quickStartSkip" type="button" onclick="dismissQuickStart()">Skip</button>
+      <div class="quick-start-nav">
+        <button class="btn btn-ghost" id="quickStartBack" type="button" onclick="stepQuickStart(-1)" disabled>Back</button>
+        <button class="btn btn-primary" id="quickStartNext" type="button" onclick="stepQuickStart(1)">Next</button>
+      </div>
+    </div>
+  </aside>
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-tab="poster" class="on" onclick="showTab('poster',this)">Ad Poster</button>
     <button role="tab" data-tab="alerts" onclick="showTab('alerts',this)">Trade Alerts</button>
@@ -1202,8 +1219,8 @@ try{
       <div class="extension-setup" id="credentialsSetup" hidden>
         <div class="extension-links">
           <a id="credentialsExtensionLink" href="https://limdex.app/extensions#credential-sync" target="_blank" rel="noopener noreferrer">Get extension</a>
-          <a href="https://limdex.app/docs-credential-sync#credential-sync-repair" target="_blank" rel="noopener noreferrer" aria-label="Repair installation" title="Repair installation">Repair</a>
-          <a href="https://limdex.app/docs-credential-sync#credential-sync-setup" target="_blank" rel="noopener noreferrer" title="Set up Credential Sync">Sync guide</a>
+          <a href="https://limdex.app/docs-credential-sync#credential-sync-repair" target="_blank" rel="noopener noreferrer" aria-label="Repair installation">Repair</a>
+          <a href="https://limdex.app/docs-credential-sync#credential-sync-setup" target="_blank" rel="noopener noreferrer">Sync guide</a>
         </div>
       </div>
     </article>
@@ -1213,44 +1230,47 @@ try{
   <div class="modal-back" id="settingsOverlay">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="modal-top"><h2 id="settingsTitle">Settings</h2>
-        <button class="btn btn-ghost" type="button" data-open-release onclick="reopenMarketNotes()">What's New</button>
-        <button id="updateCheck" type="button" hidden aria-haspopup="dialog" aria-controls="updateDialog">Check for updates</button>
+        <div class="row" style="gap:8px">
+          <button class="btn btn-ghost" type="button" data-open-release onclick="reopenMarketNotes()">What's New</button>
+          <button class="btn btn-ghost" id="quickStartBtn" type="button" onclick="openQuickStart(true)">Quick Start</button>
+          <button id="updateCheck" type="button" hidden aria-haspopup="dialog" aria-controls="updateDialog">Check for updates</button>
+        </div>
       </div>
       <div id="tab-settings">
     <details class="setgroup">
       <summary>General</summary>
-      <div class="field"><label class="check"><input type="checkbox" id="s_debug"><span>Debug logging</span></label></div>
+      <div class="field"><label class="check"><input type="checkbox" id="s_debug"><span>Debug logs</span></label></div>
 <input type="checkbox" id="s_ui_mode" hidden>
-      <div class="field"><label for="s_player_id">Roblox Player ID</label><input type="number" id="s_player_id"></div>
+      <div class="field"><label for="s_player_id">Roblox ID</label><input type="number" id="s_player_id"></div>
       <div id="savedSessionRemoval"></div>
     </details>
     <details class="setgroup" id="discordSettings">
-      <summary>Discord notifications</summary>
+      <summary>Discord alerts</summary>
       <details class="discord-mentions">
         <summary>Mentions</summary>
         <div class="field"><label class="check"><input type="checkbox" id="s_ping_wanted"><span>Wanted matches</span></label></div>
         <div class="field"><label class="check"><input type="checkbox" id="s_ping_generic"><span>Other matches</span></label></div>
-        <div class="field"><label for="s_discord_user_id">Discord user ID</label><input type="text" id="s_discord_user_id" inputmode="numeric"></div>
+        <div class="field"><label for="s_discord_user_id">Discord ID</label><input type="text" id="s_discord_user_id" inputmode="numeric"></div>
       </details>
-      <div class="field"><label for="s_bot_token">Bot token</label><input type="password" id="s_bot_token" data-clear-path="app.bot_token" placeholder="Discord bot token" spellcheck="false" autocomplete="off">
-        <button type="button" class="btn secret-eye" data-secret-for="s_bot_token" onclick="toggleSecret('s_bot_token',this)" aria-label="Show Discord bot token" aria-controls="s_bot_token" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-      <div class="field"><label for="s_poster_channel_id">Ad Poster channel ID</label><input type="text" id="s_poster_channel_id" inputmode="numeric"></div>
-      <div class="field"><label for="s_ta_channel_id">Trade Alerts channel ID</label><input type="text" id="s_ta_channel_id" inputmode="numeric"></div>
-      <div class="field"><label for="s_adurite_channel_id">Adurite channel ID</label><input type="text" id="s_adurite_channel_id" inputmode="numeric"></div>
+      <div class="field"><label for="s_bot_token">Bot token</label><input type="password" id="s_bot_token" data-clear-path="app.bot_token" placeholder="Bot token" spellcheck="false" autocomplete="off">
+        <button type="button" class="btn secret-eye" data-secret-for="s_bot_token" onclick="toggleSecret('s_bot_token',this)" aria-label="Show bot token" aria-controls="s_bot_token" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div class="field"><label for="s_poster_channel_id">Ad Poster channel</label><input type="text" id="s_poster_channel_id" inputmode="numeric"></div>
+      <div class="field"><label for="s_ta_channel_id">Trade Alerts channel</label><input type="text" id="s_ta_channel_id" inputmode="numeric"></div>
+      <div class="field"><label for="s_adurite_channel_id">Adurite channel</label><input type="text" id="s_adurite_channel_id" inputmode="numeric"></div>
       <div id="savedWebhookRemoval"></div>
     </details>
     <details class="setgroup" id="roliCreds">
       <summary>Credentials<span id="credentialReady" hidden>Sync ready</span></summary>
-      <div class="field"><label for="s_discord_token">Discord user token</label>
+      <div class="field"><label for="s_discord_token">Discord token</label>
         <input type="password" id="s_discord_token" data-clear-path="discord_sender.token" spellcheck="false" autocomplete="off">
-        <button type="button" class="btn secret-eye" data-secret-for="s_discord_token" onclick="toggleSecret('s_discord_token',this)" aria-label="Show Discord user token" aria-controls="s_discord_token" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-      <div class="field"><label for="s_roli_verification">Rolimons verification</label>
+        <button type="button" class="btn secret-eye" data-secret-for="s_discord_token" onclick="toggleSecret('s_discord_token',this)" aria-label="Show Discord token" aria-controls="s_discord_token" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div class="field"><label for="s_roli_verification">Rolimons token</label>
         <textarea id="s_roli_verification" data-clear-path="poster.roli_verification" class="secret" rows="1" spellcheck="false" autocomplete="off"></textarea>
-        <button type="button" class="btn secret-eye" data-secret-for="s_roli_verification" onclick="toggleSecret('s_roli_verification',this)" aria-label="Show Rolimons verification" aria-controls="s_roli_verification" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button type="button" class="btn secret-eye" data-secret-for="s_roli_verification" onclick="toggleSecret('s_roli_verification',this)" aria-label="Show Rolimons token" aria-controls="s_roli_verification" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
-      <div class="field"><label for="s_routility_manual_session">RoUtility session cookies</label>
+      <div class="field"><label for="s_routility_manual_session">RoUtility session</label>
         <input type="password" id="s_routility_manual_session" maxlength="16384" spellcheck="false" autocomplete="off">
-        <button type="button" class="btn secret-eye" data-secret-for="s_routility_manual_session" onclick="toggleSecret('s_routility_manual_session',this)" aria-label="Show RoUtility session cookies" aria-controls="s_routility_manual_session" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button type="button" class="btn secret-eye" data-secret-for="s_routility_manual_session" onclick="toggleSecret('s_routility_manual_session',this)" aria-label="Show RoUtility session" aria-controls="s_routility_manual_session" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
       <div class="sync-actions setup-actions" hidden>
         <button class="btn btn-primary" type="button" aria-haspopup="dialog" aria-controls="extensionsDialog" id="marketCredentialsAction" onclick="openExtensions('credentials')">Set up Credential Sync</button>
@@ -1260,28 +1280,28 @@ try{
     <details class="setgroup">
       <summary>Ad Poster</summary>
       <div class="field"><label class="check"><input type="checkbox" id="s_poster_rolimons"><span>Post to Rolimons</span></label></div>
-      <div class="field"><label class="check"><input type="checkbox" id="s_poster_routility"><span>Post to RoUtility when connected</span></label></div>
-      <div class="field"><label class="check"><input type="checkbox" id="s_exclude_hold"><span>Exclude On-Hold Items From Presets + Random Slots</span></label></div>
+      <div class="field"><label class="check"><input type="checkbox" id="s_poster_routility"><span>Post to RoUtility</span></label></div>
+      <div class="field"><label class="check"><input type="checkbox" id="s_exclude_hold"><span>Skip on-hold items</span></label></div>
     </details>
     <details class="setgroup">
       <summary>Trade Alerts</summary>
       <div class="field"><label class="check"><input type="checkbox" id="s_alerts_rolimons"><span>Scan Rolimons</span></label></div>
       <div class="field"><label class="check"><input type="checkbox" id="s_alerts_routility"><span>Scan RoUtility</span></label></div>
-      <div class="field"><label class="check"><input type="checkbox" id="s_avoid_projected_offers"><span>Avoid Projected Offers</span></label></div>
-      <div class="field"><label class="check"><input type="checkbox" id="s_require_all_requested" onchange="updateRequestAlternatives()"><span>Require All Requested Items Owned</span></label></div>
-      <div class="field"><label class="check"><input type="checkbox" id="s_include_requesting_adds"><span>Include Trades Requesting Adds</span></label></div>
+      <div class="field"><label class="check"><input type="checkbox" id="s_avoid_projected_offers"><span>Skip projected offers</span></label></div>
+      <div class="field"><label class="check"><input type="checkbox" id="s_require_all_requested" onchange="updateRequestAlternatives()"><span>Must own all requested</span></label></div>
+      <div class="field"><label class="check"><input type="checkbox" id="s_include_requesting_adds"><span>Include "adds" requests</span></label></div>
       <div class="linked-control" id="requestAlternativesRow">
         <input type="checkbox" class="extra-enable" id="s_request_alternatives_enabled" aria-labelledby="requestAlternativesName" aria-describedby="requestAlternativesReason" onchange="updateRequestAlternatives()">
-        <span id="requestAlternativesName">Similar requested-item alternatives</span>
-        <span class="linked-value"><input type="number" id="s_request_alternatives_tolerance_pct" aria-label="Requested-item similarity tolerance (%)" min="0" step="any" value="10" disabled><span aria-hidden="true">%</span></span>
+        <span id="requestAlternativesName">Allow close item swaps</span>
+        <span class="linked-value"><input type="number" id="s_request_alternatives_tolerance_pct" aria-label="Item swap tolerance (%)" min="0" step="any" value="10" disabled><span aria-hidden="true">%</span></span>
       </div>
       <span id="requestAlternativesReason" hidden></span>
-      <div class="field"><label for="s_hold_scope">Wait for offered items off hold</label><select id="s_hold_scope"><option value="off">Off</option><option value="all">All offered items</option><option value="watched">Watched items only</option></select></div>
-      <div class="field"><label for="s_usd_per_1000_robux">USD per 1,000 Robux</label><input type="number" id="s_usd_per_1000_robux" min="0" step="any" placeholder="Optional"></div>
+      <div class="field"><label for="s_hold_scope">Wait for hold to end</label><select id="s_hold_scope"><option value="off">Off</option><option value="all">All items</option><option value="watched">Watched only</option></select></div>
+      <div class="field"><label for="s_usd_per_1000_robux">USD per 1k Robux</label><input type="number" id="s_usd_per_1000_robux" min="0" step="any" placeholder="Optional"></div>
     </details>
     <details class="setgroup">
       <summary>Adurite</summary>
-      <div class="field"><label for="s_cookies">Cookies (JSON)</label><div class="secret-multiline"><textarea id="s_cookies" data-clear-path="adurite.cookies" class="secret" spellcheck="false" autocomplete="off" style="min-height:110px"></textarea>
+      <div class="field"><label for="s_cookies">Adurite cookies (JSON)</label><div class="secret-multiline"><textarea id="s_cookies" data-clear-path="adurite.cookies" class="secret" spellcheck="false" autocomplete="off" style="min-height:110px"></textarea>
         <button type="button" class="btn secret-eye" data-secret-for="s_cookies" onclick="toggleSecret('s_cookies',this)" aria-label="Show Adurite cookies" aria-controls="s_cookies" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       </div><div class="field black-field"><label for="blackSearch">Blacklist</label>
         <input id="s_blacklist_ids" type="hidden">
@@ -2320,7 +2340,7 @@ function updateRequestAlternatives(){
   const enabled = $("s_request_alternatives_enabled");
   enabled.disabled = requireAll;
   $("s_request_alternatives_tolerance_pct").disabled = requireAll || !enabled.checked;
-  const reason = requireAll ? "Disabled while Require All Requested Items Owned is on" : "";
+  const reason = requireAll ? "Disabled while Must own all requested is on" : "";
   $("requestAlternativesReason").textContent = reason;
   $("requestAlternativesRow").title = reason;
 }
@@ -6062,7 +6082,10 @@ $("settingsOverlay").addEventListener("keydown", event=>{
     });
   });
   document.addEventListener("keydown", function(e){
-    if(e.key === "Escape" && !document.querySelector("dialog[open]")) closeTop();
+    if(e.key === "Escape" && !document.querySelector("dialog[open]")){
+      if(document.querySelector(".modal-back.open")) closeTop();
+      else if($("quickStartCard") && !$("quickStartCard").hidden) dismissQuickStart();
+    }
   });
 })();
 // ---- tray entry points -----------------------------------------------------
@@ -6242,6 +6265,7 @@ async function bootWorkspace(){
     if(cfgLoaded) {
       await restoreWorkspace();
       initializeMarketNotes();
+      initializeQuickStart();
     }
   }finally{
     delete document.documentElement.dataset.booting;

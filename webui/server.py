@@ -313,6 +313,8 @@ def create_app(*, resume_services=()):
                     return jsonify({"error": f"{key} must be boolean"}), 400
         preferences = body.get("app")
         if isinstance(preferences, dict):
+            if "quickstart_seen" in preferences and not isinstance(preferences["quickstart_seen"], bool):
+                return jsonify({"error": "quickstart_seen must be boolean"}), 400
             if ("last_tab" in preferences and
                     preferences["last_tab"] not in ("poster", "alerts", "deals", "dsender")):
                 return jsonify({"error": "Unknown workspace tab"}), 400

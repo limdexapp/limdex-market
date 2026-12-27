@@ -98,5 +98,5 @@ console.log(JSON.stringify({error,cleared:fields.alertStatus.textContent,disable
         actual = json.loads(result.stdout)
         self.assertEqual({'text':'Error: No connection','title':'','role':'alert'}, actual['error'])
         self.assertEqual('', actual['cleared'])
-        self.assertEqual({'title':'Disabled while Require All Requested Items Owned is on','off':True,'value':'12.5'}, actual['disabled'])
+        self.assertEqual({'title':'Disabled while Must own all requested is on','off':True,'value':'12.5'}, actual['disabled'])
         self.assertEqual('', actual['enabledTitle'])

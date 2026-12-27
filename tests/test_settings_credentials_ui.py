@@ -21,9 +21,9 @@ class CredentialSettingsTests(unittest.TestCase):
         page.evaluate("openSettings()")
         page.locator("#roliCreds > summary").click()
         session = page.locator("#s_routility_manual_session")
-        session_eye = page.get_by_role("button", name="Show RoUtility session cookies")
+        session_eye = page.get_by_role("button", name="Show RoUtility session")
         rolimons = page.locator("#s_roli_verification")
-        rolimons_eye = page.get_by_role("button", name="Show Rolimons verification")
+        rolimons_eye = page.get_by_role("button", name="Show Rolimons token")
         session.fill("fixture=demo")
         rolimons.fill("fictional-verification")
         expect(session).to_have_attribute("type", "password")
@@ -77,7 +77,7 @@ class CredentialSettingsTests(unittest.TestCase):
         requests = []
         page.on("request", lambda req: requests.append(req))
         page.locator("#roliCreds > summary").click()
-        eye = page.get_by_role("button", name="Show RoUtility session cookies")
+        eye = page.get_by_role("button", name="Show RoUtility session")
         field = page.locator("#s_routility_manual_session")
         revealed = page.locator("#s_routility_manual_session-saved")
         expect(field).to_have_value("•" * 8)
@@ -122,7 +122,7 @@ class CredentialSettingsTests(unittest.TestCase):
         }""")
         page.locator("#roliCreds > summary").click()
         page.evaluate("document.querySelector('#s_roli_verification').value = secretMask")
-        eye = page.get_by_role("button", name="Show Rolimons verification")
+        eye = page.get_by_role("button", name="Show Rolimons token")
         eye.click()
         expect(eye).to_have_attribute("aria-busy", "true")
         page.keyboard.press("Escape")
@@ -136,11 +136,11 @@ class CredentialSettingsTests(unittest.TestCase):
         page.on("request", lambda req: requests.append(req))
         page.locator("#roliCreds > summary").click()
         session = page.locator("#s_routility_manual_session")
-        eye = page.get_by_role("button", name="Show RoUtility session cookies")
+        eye = page.get_by_role("button", name="Show RoUtility session")
         draft = "fixture=market-unsaved-private"
         session.fill(draft)
         with page.expect_request(lambda req: req.url.endswith("/api/ui/event") and
-                                 req.post_data_json.get("control") == "Show RoUtility session cookies"):
+                                 req.post_data_json.get("control") == "Show RoUtility session"):
             eye.click()
         expect(session).to_have_attribute("type", "text")
         page.evaluate("window.dispatchEvent(new Event('blur'))")

@@ -97,7 +97,7 @@ _DEFAULTS = {
         "active_setup": "",
     },
     "app": {"seeded": False, "webhook_url": "", "discord_user_id": "",
-            "bot_token": "",
+            "bot_token": "", "quickstart_seen": True,
             "debug": False, "ui_mode": False},
 }
 
@@ -326,6 +326,7 @@ def _load_or_seed(path, force):
     from core.updates import VERSION
     # A fresh install uses first-use guidance. Future versions can show release notes.
     cfg["app"]["dismissed_release_notes"] = [VERSION]
+    cfg["app"]["quickstart_seen"] = False
     secure_settings.write(path, cfg)
     for w in warnings:
         print(f"[config] {w}")
@@ -352,6 +353,8 @@ def _upgrade_loaded(cfg):
     poster.setdefault("routility_delay_minutes", poster.get("delay_minutes", 24))
     out["poster"] = poster
     app = dict(out.get("app") or {})
+    if not isinstance(app.get("quickstart_seen"), bool):
+        app["quickstart_seen"] = True
     out["app"] = app
     versions = app.get("dismissed_release_notes")
     app["dismissed_release_notes"] = [v for v in versions if isinstance(v, str)] if isinstance(versions, list) else []

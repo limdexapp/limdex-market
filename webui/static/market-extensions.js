@@ -145,3 +145,72 @@ function reopenMarketNotes(){
   $("marketWhatsNewTitle").focus();
   $("marketWhatsNew").scrollIntoView({block:"nearest"});
 }
+
+const QUICKSTART_STEPS = [
+  {title:"Connect your account", body:"Open Settings to add your Roblox ID or set up Credential Sync."},
+  {title:"Build trade ads", body:"Add items in Ad Poster, save your loop, and press Start."},
+  {title:"Get alerts", body:"Set up Trade Alerts or Adurite Deals and link Discord for pings."},
+];
+let quickStartIndex = 0;
+let quickStartReturnFocus = null;
+
+function renderQuickStart(){
+  const step = QUICKSTART_STEPS[quickStartIndex];
+  $("quickStartStep").textContent = `Step ${quickStartIndex + 1} of ${QUICKSTART_STEPS.length}`;
+  $("quickStartTitle").textContent = step.title;
+  $("quickStartBody").textContent = step.body;
+  $("quickStartBack").disabled = quickStartIndex === 0;
+  $("quickStartNext").textContent = quickStartIndex === QUICKSTART_STEPS.length - 1 ? "Done" : "Next";
+}
+
+function initializeQuickStart(){
+  const card = $("quickStartCard");
+  if(!card) return;
+  let localSeen = false;
+  try { localSeen = localStorage.getItem("market-quickstart-seen") === "1"; } catch {}
+  if(cfg.app?.quickstart_seen === false && !localSeen){
+    quickStartIndex = 0;
+    renderQuickStart();
+    card.hidden = false;
+  } else {
+    card.hidden = true;
+  }
+}
+
+function openQuickStart(replay = false){
+  const card = $("quickStartCard");
+  if(!card) return;
+  quickStartReturnFocus = settingsReturnFocus || document.activeElement;
+  if($("settingsOverlay").classList.contains("open")) closeSettings();
+  quickStartIndex = 0;
+  renderQuickStart();
+  card.hidden = false;
+  if(replay) $("quickStartTitle").focus();
+}
+
+function stepQuickStart(delta){
+  const next = quickStartIndex + delta;
+  if(next >= QUICKSTART_STEPS.length){ dismissQuickStart(); return; }
+  if(next < 0) return;
+  quickStartIndex = next;
+  renderQuickStart();
+}
+
+function dismissQuickStart(){
+  const card = $("quickStartCard");
+  if(!card) return;
+  const focused = card.contains(document.activeElement);
+  card.hidden = true;
+  if(cfg?.app) cfg.app.quickstart_seen = true;
+  try { localStorage.setItem("market-quickstart-seen", "1"); } catch {}
+  fetch("/api/config", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({app:{quickstart_seen:true}}),
+  }).catch(()=>{});
+  if(focused){
+    const target = quickStartReturnFocus && quickStartReturnFocus.isConnected ? quickStartReturnFocus : $("settingsBtn");
+    target?.focus();
+  }
+  quickStartReturnFocus = null;
+}

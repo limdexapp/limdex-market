@@ -18,7 +18,7 @@ from urllib import error, request
 from urllib.parse import urlsplit
 import zipfile
 
-VERSION = "0.2.6"
+VERSION = "0.2.7"
 REPOSITORY = "limdex-market"
 EXECUTABLE = "RolimonsApp.exe"
 ARCHIVE = "rolimons-app"

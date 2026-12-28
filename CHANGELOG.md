@@ -1,5 +1,10 @@
 # Limdex Market releases
 
+## 0.2.7
+
+- Shorten Settings labels for clarity and add a skippable 3-step Quick Start walkthrough for new installs.
+- Simplify Credentials and Extensions controls and link the written setup guides.
+
 ## 0.2.6
 
 - Review a shared Catalog export in Adurite Deals. A newer export remains separate from the preview you are reviewing until you choose Import from Catalog again.

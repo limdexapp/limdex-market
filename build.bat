@@ -11,9 +11,12 @@ if not defined BUILD_PYTHON exit /b 1
 set "PATH=%SystemRoot%\System32;%SystemRoot%"
 set "PYTHONPATH="
 set "PYTHONNOUSERSITE=1"
+"%BUILD_PYTHON%" tools\version_info.py build\version_info.txt
+if errorlevel 1 exit /b 1
 "%BUILD_PYTHON%" -m PyInstaller --onedir --windowed --noconfirm --name RolimonsApp ^
   --clean --paths "tools\frozen" --additional-hooks-dir "tools\build_hooks" ^
   --icon "webui\static\ecosystem.ico" ^
+  --version-file "build\version_info.txt" ^
   --distpath "build\dist" --workpath "build\work" ^
   --add-data "webui\templates;webui\templates" ^
   --add-data "webui\static;webui\static" ^

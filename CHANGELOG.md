@@ -2,8 +2,7 @@
 
 ## 0.2.7
 
-- Shorten Settings labels for clarity and add a skippable 3-step Quick Start walkthrough for new installs.
-- Simplify Credentials and Extensions controls and link the written setup guides.
+- Shorten Settings labels for clarity and add a skippable 3-step Quick Start walkthrough for new installs. Simplify Credentials and Extensions controls and link the written setup guides.
 
 ## 0.2.6
 

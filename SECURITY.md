@@ -6,7 +6,7 @@ Include the affected version or commit, platform, observed impact and steps usin
 
 ## Local credentials
 
-Use Credential Sync Setup 1.6.0 to review your app locations and local connection. Older helpers can save plaintext again or miss protected values. [Credential Sync setup and upgrade](https://limdex.app/docs-credential-sync#credential-sync-setup)
+Use standalone [Credential Sync Setup](https://limdex.app/downloads#credential-sync) to review your app locations and local connection. Older helpers can save plaintext again or miss protected values. [Credential Sync setup and upgrade](https://limdex.app/docs-credential-sync#credential-sync-setup)
 
 On first read the app protects saved cookies, account tokens, webhook URLs, API keys and two-factor secrets using Windows current-user DPAPI. It verifies the encrypted data before replacing the file. The local settings API returns masks. In the Windows app, select a field's eye to show one saved value for up to 15 seconds. Leaving the app window or closing Settings hides the value. Enter a replacement or explicitly clear a saved value in Settings and save. Disable sync for that service first if you want it to stay cleared.
 
@@ -24,7 +24,7 @@ Startup may refresh pricing or inventory. Depending on enabled features the app 
 
 Keep `data/`, `dist/data/`, logs, attachments and backups private. Older settings and backups can contain unencrypted credentials. Close the app before moving them. Clear saved credentials and `routility-session.json` where present and invalidate the corresponding sessions before disposing of a copy.
 
-Optional Catalog staging writes IDs and filter settings locally. The separate [Credential Sync source extension](https://github.com/limdexapp/limdex-trades/tree/main/extension) can write browser sessions to both source and packaged configurations. Disable its selected services, save and remove it from Chrome before clearing saved sessions. Remove the matching host registration with that installer’s uninstaller.
+Optional Catalog staging writes IDs and filter settings locally. The standalone [Credential Sync](https://limdex.app/downloads#credential-sync) extension can write browser sessions to both source and packaged configurations. Disable its selected services, save and remove it from Chrome before clearing saved sessions. Remove the matching host registration with that installer’s uninstaller.
 
 ## Optional extension detection
 
@@ -36,4 +36,4 @@ A signal is a hint for the UI and for adding public item details to new alert li
 
 ## Testing and releases
 
-Use disposable copies with blank settings, mock responses and external traffic blocked from startup. Treat executable files from forks as independent builds. Check the owner and repository against the [source instructions](README.md#verify-the-source-and-zip). Compare the ZIP with its matching `.zip.sha256` file and the commit in `BUILD.json` with your checkout. A matching hash alone cannot identify a publisher.
+Use disposable copies with blank settings, mock responses and external traffic blocked from startup. Treat executable files from forks as independent builds. Check the owner and repository against the [source instructions](README.md#build-from-source). Compare the ZIP with its matching `.zip.sha256` file and the commit in `BUILD.json` with your checkout. A matching hash alone cannot identify a publisher.

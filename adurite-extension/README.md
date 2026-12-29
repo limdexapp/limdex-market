@@ -1,16 +1,20 @@
 # Limdex Adurite Helper
 
-Use Market 0.2.2 or later for automatic detection with Helper 1.1.2.
+This optional browser extension (18+) finds the item and price from a new **Adurite Deals** alert in Limdex Market. Market works without it; new alerts use ordinary links when the helper is disconnected.
 
-This optional Chrome extension finds the item and price from a new **Adurite Deals** alert. Market works without it. New alerts use ordinary links when the helper is disconnected.
+[Chrome Web Store](https://chromewebstore.google.com/detail/cekgmmnjfapmjopggmpbcemlembcljjm) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/limdex-adurite-helper/) · [Guide](https://limdex.app/docs-adurite)
 
 ## Install Adurite Helper
+
+Install directly from the [Chrome Web Store](https://chromewebstore.google.com/detail/cekgmmnjfapmjopggmpbcemlembcljjm) or [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/limdex-adurite-helper/), then keep your browser open so Market detects it.
+
+For a manual unpacked Chrome install:
 
 1. Check the item and price before acting on any alert. Listings can change while the page loads.
 2. Keep a verified Limdex Market checkout or extract the verified helper ZIP to a permanent folder. To build the ZIP from source, run `python tools/package_adurite_helper.py` in the checkout and look for `build/adurite-helper.zip`.
 3. Open `chrome://extensions`, enable **Developer mode**, select **Load unpacked** and choose the folder containing this helper’s `manifest.json`.
 4. Keep Chrome open. In Market, select the puzzle piece beside Settings. Allow about a minute for **Adurite Helper** to show **Detected**. **Use Adurite Helper when connected** starts on.
-5. Open **View on Adurite** from a new alert in that Chrome profile. Older alerts keep their original links.
+5. Open **View on Adurite** from a new alert in that browser profile. Older alerts keep their original links.
 
 ## Check a match
 

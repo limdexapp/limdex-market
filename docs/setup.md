@@ -1,9 +1,9 @@
 # Setup
 
-For a packaged Windows installation, follow the [Windows instructions](../README.md#start-on-windows).
+For a packaged Windows installation, follow the [Windows instructions](../README.md#install).
 Install missing Microsoft runtimes before opening the executable. Extract the entire ZIP into one folder.
 
-Limdex is for ages 13+. If you’re 13–17, a parent or legal guardian must review and accept the [Terms of Use](https://limdex.app/docs-terms.html) with you before you use Limdex. They must also accept Roblox’s terms on your behalf for Roblox use. The [service terms](https://github.com/limdexapp/limdex/blob/main/site/guides.json) are separate from the MIT license for the source code. **Adurite requires 18+**, including Deals, its alert links and the optional Adurite Helper.
+Limdex is for ages 13+. If you’re 13–17, a parent or legal guardian must review and accept the [Terms of Use](https://limdex.app/docs-terms) with you before you use Limdex. They must also accept Roblox’s terms on your behalf for Roblox use. The [service terms](https://limdex.app/docs-terms) are separate from the MIT license for the source code. **Adurite requires 18+**, including Deals, its alert links and the optional Adurite Helper.
 
 ## Windows updates
 
@@ -13,7 +13,7 @@ If the app requests a signed package, keep your current installation until one i
 
 For unsigned builds with **Build update** available:
 
-1. Back up your data. On Windows x64, put Git and Python 3.12 on PATH. Use a writable local folder and the [build prerequisites](../README.md#build-and-test-from-source).
+1. Back up your data. On Windows x64, put Git and Python 3.12 on PATH. Use a writable local folder and the [build prerequisites](../README.md#build-from-source).
 2. Select the arrow and read the release notes. **Build update** checks the signed commit against its Git tag and builds the same architecture in a separate folder. This downloads source, Python and dependencies from GitHub and PyPI. Keep the app open until the build finishes.
 3. Save your work and stop active tasks. **Restart and update** verifies the files again, replaces the app and keeps the prior program files in a neighboring `Limdex-recovery-…` folder. Keep your separate data backup until you have confirmed your settings.
 
@@ -23,11 +23,12 @@ The updater builds from signed source metadata. It never downloads a prebuilt Wi
 
 ## Recovery and removal
 
-- **Cannot start**. Check that the app folder is writable and contains both the executable and `_internal`. Install the [Microsoft runtimes](../README.md#start-on-windows). If port 5100 is busy, close any other instance you control and retry. Keep `app.log` private.
+- **Cannot start**. Check that the app folder is writable and contains both the executable and `_internal`. Install the [Microsoft runtimes](https://limdex.app/docs-install). If port 5100 is busy, close any other instance you control and retry. Keep `app.log` private.
 - **Unreadable settings**. Close the app and preserve the whole folder. Restore `data/config.json` from a known good backup of this installation. If none exists, extract a clean copy under an empty parent folder and reconfigure it. Check your settings before starting any task.
 - **Remove access**. Stop tasks. Disable Credential Sync before clearing credentials. Remove the optional extensions you installed and use their matching host uninstallers. Disconnect unwanted Discord destinations only if both apps should stop using them. Revoke webhooks in Discord and sessions at each provider when retiring access.
 - **Remove local data**. Quit the app from the notification area if hidden. The ZIP is portable. Remove its extracted folder after backing up anything you need. Review source `data`, `dist/data`, logs, recovery folders, backups and the Recycle Bin for remaining private copies. Keep shared Discord data in `%LOCALAPPDATA%\Limdex\Discord` if either app still needs it. Remove that folder only when retiring both apps’ connections.
 - **Reinstall**. Extract the whole verified ZIP into an empty folder. Open it with no old profile nearby to start fresh, or restore your matching `data` backup before launch. Check your account and destinations before resuming.
+- **Adurite access errors**. If Adurite denies access, Deals stops. The first nonempty scan after starting Deals writes a single `UAID fields` line to `app.log` beside the executable recording field names, types, and counts. Share only that line when troubleshooting and keep the rest of the log private.
 
 ## Run from source
 
@@ -104,7 +105,7 @@ packaged icon and Catalog filter checks.
 
 ## Check a package
 
-Follow the [release build steps](../README.md#build-and-test-from-source) in
+Follow the [release build steps](../README.md#build-from-source) in
 a fresh checkout for each target. Select x64 or x86 before creating the
 environment and use the same target when packaging.
 For x86, build the curl binding before installing the locked dependencies.

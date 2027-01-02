@@ -2,7 +2,7 @@
 
 Auto-post trade ads, track real-time trade alerts, and monitor Adurite deals on Windows.
 
-[Download](https://limdex.app/downloads#market) · [Guide](https://limdex.app/docs-rolimons) · [Discord](https://discord.gg/fBh9XFJJyP) · [Limdex Hub](https://github.com/limdexapp/limdex)
+[Download](https://limdex.app/downloads#market) · [Watch Demo](https://youtu.be/UkDZ7a8mtNU) · [Guide](https://limdex.app/docs-rolimons) · [Discord](https://discord.gg/fBh9XFJJyP) · [Limdex Hub](https://github.com/limdexapp/limdex)
 
 [![Release](https://img.shields.io/github/v/release/limdexapp/limdex-market?label=release)](https://github.com/limdexapp/limdex-market/releases/latest)
 [![Checks](https://github.com/limdexapp/limdex-market/actions/workflows/checks.yml/badge.svg)](https://github.com/limdexapp/limdex-market/actions/workflows/checks.yml)
